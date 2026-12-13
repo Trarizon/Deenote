@@ -2,6 +2,7 @@ using Cysharp.Threading.Tasks;
 using Deenote.Core.GameStage;
 using Deenote.CoreB.Notification;
 using Deenote.Editing;
+using Deenote.Editing.Grids;
 using Deenote.EditorModels;
 using Deenote.Entities;
 using Deenote.Entities.Models;
@@ -22,6 +23,7 @@ namespace Deenote.GameStage
         private readonly ProjectManager2 _projectManager;
         private readonly GamePlayManager2 _gamePlayManager;
         private readonly StageNotesPlacer2 _notePlacer;
+        private readonly EditorGrids _editorGrids;
 
         public IGameStagePerspectiveViewPanel ForegroundViewPanel => _foreground;
         public GameStageThemeManager ThemeManager { get; }
@@ -36,15 +38,24 @@ namespace Deenote.GameStage
         public GameStageController? GameStage => ThemeManager.CurrentStage;
 
         internal GameStageManager(IGameStagePerspectiveViewPanel foreground,
-            ProjectManager2 projectManager, GamePlayManager2 gamePlayManager, StageNotesPlacer2 notePlacer, AppGlobalConfigs appConfig)
+            ProjectManager2 projectManager, GamePlayManager2 gamePlayManager, StageNotesPlacer2 notePlacer, AppGlobalConfigs appConfig,
+            EditorGrids editorGrids, Func<float> getPlacingSpeed)
         {
             _foreground = foreground;
             _projectManager = projectManager;
             _gamePlayManager = gamePlayManager;
             _notePlacer = notePlacer;
+            _editorGrids = editorGrids;
 
             ThemeManager = new(appConfig.BuiltinStageThemes);
-            GridsManager = new();
+            GridsManager = new(this, gamePlayManager, editorGrids, getPlacingSpeed);
+            _editorGrids.RegisterPropertyChanged((s, e) =>
+            {
+                if (e.Match(nameof(s.TimeGridVisible)))
+                    PropertyChanged?.Invoke(this, nameof(IsTimeGridsVisible));
+                if (e.Match(nameof(s.PositionGridVisible)))
+                    PropertyChanged?.Invoke(this, nameof(IsPositionGridsVisible));
+            });
             NotesManager = new(this, gamePlayManager, projectManager);
 
 

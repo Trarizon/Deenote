@@ -3,6 +3,7 @@ using Deenote.Core.Editing;
 using Deenote.Core.GamePlay;
 using Deenote.CoreB;
 using Deenote.CoreB.Notification;
+using Deenote.Editing.Grids;
 using Deenote.EditorModels;
 using Deenote.Entities;
 using Deenote.Entities.Models;
@@ -49,6 +50,7 @@ namespace Deenote.Editing
         #endregion
 
         private GamePlayManager2 _gamePlayManager;
+        private readonly EditorGrids _grids;
 
         private NotePrototypeModel _metaPrototype;
         private ObjectPool<NotePrototypeModel> _prototypePool;
@@ -157,9 +159,10 @@ namespace Deenote.Editing
             }
         }
 
-        public StageNotesPlacer2(GamePlayManager2 gamePlayManager)
+        public StageNotesPlacer2(GamePlayManager2 gamePlayManager, EditorGrids grids)
         {
             _gamePlayManager = gamePlayManager;
+            _grids = grids;
 
             _metaPrototype = new NotePrototypeModel();
             _prototypePool = new ObjectPool<NotePrototypeModel>(
@@ -229,14 +232,14 @@ namespace Deenote.Editing
         public void BeginPlaceSingle(NoteCoord coord)
         {
             _startCoord = coord;
-            _startCoordQuantized = MainSystem.GamePlayManager.Grids.Quantize(coord, SnapToPositionGrids, SnapToTimeGrids);
+            _startCoordQuantized = _grids.Quantize(coord, SnapToPositionGrids, SnapToTimeGrids);
             AnchorCoord = _startCoordQuantized;
         }
 
         public void BeginPlaceSlides(NoteCoord coord)
         {
             _startCoord = coord;
-            _startCoordQuantized = MainSystem.GamePlayManager.Grids.Quantize(coord, SnapToPositionGrids, SnapToTimeGrids);
+            _startCoordQuantized = _grids.Quantize(coord, SnapToPositionGrids, SnapToTimeGrids);
             _dragPrevCoord = coord;
             AnchorCoord = _startCoordQuantized;
         }
@@ -314,7 +317,7 @@ namespace Deenote.Editing
                 var prototype = Prototypes[0];
                 prototype.Kind = IsPlacingSlideRequested ? NoteModel.NoteKind.Slide : NoteModel.NoteKind.Click;
 
-                var endTime = MainSystem.GamePlayManager.Grids.Quantize(coord, false, SnapToTimeGrids).Time;
+                var endTime = _grids.Quantize(coord, false, SnapToTimeGrids).Time;
                 if (endTime >= _startCoordQuantized.Time) {
                     prototype.Duration = endTime - _startCoordQuantized.Time;
                     prototype.Position = 0;
@@ -398,17 +401,17 @@ namespace Deenote.Editing
         {
             if (IsPastingRememberPosition) {
                 coord.Position = _templateBaseCoord.Position;
-                coord = MainSystem.GamePlayManager.Grids.Quantize(coord, false, SnapToTimeGrids);
+                coord = _grids.Quantize(coord, false, SnapToTimeGrids);
             }
             else {
-                coord = MainSystem.GamePlayManager.Grids.Quantize(coord, SnapToPositionGrids, SnapToTimeGrids);
+                coord = _grids.Quantize(coord, SnapToPositionGrids, SnapToTimeGrids);
             }
             AnchorCoord = coord;
         }
 
         public void MovingIdle(NoteCoord coord)
         {
-            AnchorCoord = MainSystem.GamePlayManager.Grids.Quantize(coord, SnapToPositionGrids, SnapToTimeGrids);
+            AnchorCoord = _grids.Quantize(coord, SnapToPositionGrids, SnapToTimeGrids);
         }
 
         private void ClampNote(NoteModel note)
