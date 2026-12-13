@@ -115,7 +115,8 @@ namespace Deenote.CoreB.Notification.Collections
                 if (count == 0)
                     return;
 
-                ArrayHelpers.Grow(ref _array, _count, _count + count);
+                if (_count + count > _array.Length)
+                    ArrayHelpers.Grow(ref _array, _count, _count + count);
                 if (items is ICollection<T> gc) {
                     gc.CopyTo(_array, _count);
                     _count += count;
