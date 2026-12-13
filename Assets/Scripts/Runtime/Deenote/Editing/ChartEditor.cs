@@ -16,11 +16,15 @@ namespace Deenote.Editing
         private ChartNotesSelector _notesSelector;
 
         public ChartEditor(OperationMemento2 operations, ProjectManager2 projectManager)
+            : this(operations, projectManager, App.EditingManager.NotesSelector)
+        {
+        }
+
+        internal ChartEditor(OperationMemento2 operations, ProjectManager2 projectManager, ChartNotesSelector notesSelector)
         {
             _operations = operations;
             _projectManager = projectManager;
-            _notesSelector = App.EditingManager.NotesSelector;
-
+            _notesSelector = notesSelector;
         }
 
         private void OnNoteCollectionChanged()

@@ -23,6 +23,6 @@ public sealed class EditingManager
 
         NotesClipBoard = new();
         OperationMemento = new();
-        ChartEditor = new(OperationMemento, App.ProjectManager);
+        ChartEditor = new(OperationMemento, App.ProjectManager, notesSelector);
     }
 }
