@@ -46,7 +46,7 @@ namespace Deenote.Core.Editing
 
         private void RefreshData()
         {
-            var localCoord = _prototype.PositionCoord - new NoteCoord(position: 0, time: App.GamePlayManager.CurrentTime);
+            var localCoord = _prototype.PositionCoord;
             var (x, z) = App.GameStageManager.ConvertCoordToWorld(localCoord, Prototype.Speed, true);
             _localPosition = new Vector2(x, z);
             transform.WithLocalPositionXZ(x, z);
