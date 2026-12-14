@@ -242,28 +242,16 @@ namespace Deenote.GameStage
 
         #region Grid Properties
 
-        private bool _timeGridsVisible_bf;
         public bool IsTimeGridsVisible
         {
-            get => _timeGridsVisible_bf;
-            set {
-                if (Utils.SetField(ref _timeGridsVisible_bf, value)) {
-                    MainSystem.GamePlayManager.Grids.TimeGridVisible = value;
-                    PropertyChanged?.Invoke(this, nameof(IsTimeGridsVisible));
-                }
-            }
+            get => _editorGrids.State.TimeGridVisible;
+            set => _editorGrids.TimeGridVisible = value;
         }
 
-        private bool _positionGridsVisible_bf;
         public bool IsPositionGridsVisible
         {
-            get => _positionGridsVisible_bf;
-            set {
-                if (Utils.SetField(ref _positionGridsVisible_bf, value)) {
-                    MainSystem.GamePlayManager.Grids.PositionGridVisible = value;
-                    PropertyChanged?.Invoke(this, nameof(IsPositionGridsVisible));
-                }
-            }
+            get => _editorGrids.State.PositionGridVisible;
+            set => _editorGrids.PositionGridVisible = value;
         }
 
         #endregion

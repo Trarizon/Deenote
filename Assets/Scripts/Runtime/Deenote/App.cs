@@ -4,6 +4,7 @@ using Deenote.Core.GamePlay.Audio;
 using Deenote.Core.Logging;
 using Deenote.CoreB;
 using Deenote.Editing;
+using Deenote.Editing.Grids;
 using Deenote.GamePlay;
 using Deenote.GameStage;
 using Deenote.GameStage.UI;
@@ -66,16 +67,20 @@ namespace Deenote
                 Current._projectManager);
 
             var notesSelector = new ChartNotesSelector(Current._projectManager);
-            var notesPlacer = new StageNotesPlacer2(Current._gamePlayerManager);
+            var grids = new EditorGrids(() => Current._projectManager.CurrentProject);
+            var notesPlacer = new StageNotesPlacer2(Current._gamePlayerManager, grids);
 
             Current._gameStageManager = new GameStageManager(
                 foreground,
-                Current._projectManager, Current._gamePlayerManager, notesPlacer, appGlobalConfigs);
+                Current._projectManager, Current._gamePlayerManager, notesPlacer, appGlobalConfigs,
+                grids,
+                // Match PlacementCoordinator, including the temporary speed override during paste.
+                () => MainSystem.StageChartEditor.Placer.PlacingNoteSpeed);
 
             var dragSelector = new StageDragSelector(notesSelector,
                 Current._projectManager, Current._gameStageManager, Current._gamePlayerManager);
 
-            Current._editingManager = new EditingManager(notesSelector, dragSelector, notesPlacer);
+            Current._editingManager = new EditingManager(notesSelector, dragSelector, notesPlacer, grids);
 
             Current.ProjectAutoSaveTrigger = new ProjectAutoSaveTrigger();
 
