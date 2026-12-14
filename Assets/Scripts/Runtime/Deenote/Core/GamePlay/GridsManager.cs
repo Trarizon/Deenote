@@ -1,106 +1,45 @@
 #nullable enable
 
 using Deenote.Core.Editing;
-using Deenote.Core.GamePlay.Audio;
-using Deenote.Core.GameStage;
-using Deenote.Core.Project;
 using Deenote.CoreB.Notification;
+using Deenote.Editing.Grids;
 using Deenote.Entities;
-using Deenote.GamePlay;
 using Deenote.Library.Components;
 using System;
 
 namespace Deenote.Core.GamePlay
 {
+    /// <summary>Compatibility facade for callers that have not migrated to App.EditingManager.Grids.</summary>
     public sealed partial class GridsManager : FlagNotifiable<GridsManager, GridsManager.NotificationFlag>, IDisposable
     {
-        private readonly GamePlayManager _game;
-        private readonly StageChartEditor _editor;
+        private readonly EditorGrids _grids;
+        private readonly IPropertyChangedRegistration _registration;
 
         public GridsManager(GamePlayManager manager, StageChartEditor editor)
         {
-            _game = manager;
-            _editor = editor;
-            App.ProjectManager.RegisterPropertyChangedAndInvoke((s, e) =>
+            _grids = App.EditingManager.Grids;
+            _registration = _grids.RegisterPropertyChanged((s, e) =>
             {
-                if (e.Match(nameof(s.CurrentProject))) {
-                    UpdateTimeGrids();
-                }
+                if (e.Match(nameof(s.TimeGridSubBeatCount)))
+                    NotifyFlag(NotificationFlag.TimeGridSubBeatCountChanged);
+                if (e.Match(nameof(s.TimeGridVisible)))
+                    NotifyFlag(NotificationFlag.TimeGridVisible);
+                if (e.MatchAny(nameof(s.PositionGridCount), nameof(s.PositionGridGeneration)) ||
+                    e.MatchAny(nameof(s.PositionGridCount_Legacy), nameof(s.PositionGridOffset_Legacy)) ||
+                    e.Match(nameof(s.IsPositionGridBorderVisible_Legacy)))
+                    NotifyFlag(NotificationFlag.PositionGridChanged);
+                if (e.Match(nameof(s.PositionGridVisible)))
+                    NotifyFlag(NotificationFlag.PositionGridVisible);
+                if (e.Match(nameof(s.IsCurveOn)))
+                    NotifyFlag(NotificationFlag.IsCurveOnChanged);
             });
-            _game.RegisterNotification(
-                GamePlayManager.NotificationFlag.SuddenPlus,
-                _OnSuddenPlusChanged);
-            _editor.Placer.RegisterNotification(
-                StageNotePlacer.NotificationFlag.PlacingNoteSpeed,
-                _OnPlacingNoteSpeedChanged);
-            _editor.RegisterNotification(
-                StageChartEditor.NotificationFlag.ProjectTempo,
-                _OnProjectTempoChanged);
-            _game.MusicPlayer.TimeChanged += _OnStageTimeChanged;
-            _game.StageLoaded += args =>
-            {
-                args.Stage.PerspectiveLinesRenderer.LineCollecting += _OnPerspectiveLineCollecting;
-            };
-
-            MainSystem.SaveSystem.SavingConfigurations += configs =>
-            {
-                configs.Set("stage/grids/pos_grid_count", PositionGridCount);
-                configs.Set("stage/grids/pos_grid_visible", PositionGridVisible);
-                configs.Set("stage/grids/time_grid_count", TimeGridSubBeatCount);
-                configs.Set("stage/grids/time_grid_visible", TimeGridVisible);
-            };
-
-            MainSystem.SaveSystem.LoadedConfigurations += configs =>
-            {
-                PositionGridCount = configs.GetInt32("stage/grids/pos_grid_count", 9);
-                PositionGridVisible = configs.GetBoolean("stage/grids/pos_grid_visible", true);
-                TimeGridSubBeatCount = configs.GetInt32("stage/grids/time_grid_count", 1);
-                TimeGridVisible = configs.GetBoolean("stage/grids/time_grid_visible", true);
-            };
         }
 
-        public void Dispose()
-        {
-            _game.UnregisterNotification(
-                GamePlayManager.NotificationFlag.SuddenPlus,
-                _OnSuddenPlusChanged);
-            _game.MusicPlayer.TimeChanged -= _OnStageTimeChanged;
+        public void Dispose() => _registration.Unregister();
 
-            if (_game.IsStageLoaded())
-                _game.Stage.PerspectiveLinesRenderer.LineCollecting -= _OnPerspectiveLineCollecting;
-        }
-
-        #region Registrations
-
-        private void _OnSuddenPlusChanged(GamePlayManager manager) => UpdatePositionGrids();
-        private void _OnPlacingNoteSpeedChanged(StageNotePlacer _)
-        {
-            UpdateTimeGrids();
-            UpdateCurveLines();
-        }
-        private void _OnProjectTempoChanged(StageChartEditor _) => UpdateTimeGrids();
-        private void _OnStageTimeChanged(GameMusicPlayer.TimeChangedEventArgs args)
-        {
-            UpdateTimeGrids();
-            UpdateCurveLines();
-        }
-        private void _OnPerspectiveLineCollecting(PerspectiveLinesRenderer.LineCollector collector)
-        {
-            SubmitTimeGridRender(collector);
-            SubmitPositionGridsRender(collector);
-            SubmitCurveRender(collector);
-        }
-
-        #endregion
-
+        [Obsolete("Use App.EditingManager.Grids.Quantize instead.")]
         public NoteCoord Quantize(NoteCoord coord, bool snapPosition, bool snapTime)
-        {
-            float snappedTime = snapTime ? GetNearestTimeGridTime(coord.Time) ?? coord.Time : coord.Time;
-            float snappedPosition = snapPosition
-                ? GetCurveTransformedPosition(snappedTime) ?? GetNearestPositionGridPosition(coord.Position)
-                ?? coord.Position : coord.Position;
-            return NoteCoord.ClampPosition(snappedPosition, snappedTime);
-        }
+            => _grids.Quantize(coord, snapPosition, snapTime);
 
         public enum NotificationFlag
         {
