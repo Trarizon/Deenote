@@ -249,7 +249,7 @@ namespace Deenote.CoreB.Notification.Collections
 
             InsertRangeNonNotify(index, items);
 
-            RaiseCollectionChanged(ObservableListChangedEventArgs<T>.Add(index, items));
+            RaiseCollectionChanged(ObservableListChangedEventArgs<T>.Add(index, _array.AsSpan(index, items.Length)));
         }
 
         private void InsertRangeNonNotify(int index, ReadOnlySpan<T> items)
@@ -528,7 +528,7 @@ namespace Deenote.CoreB.Notification.Collections
                     original = _array;
                 }
                 Array.Copy(original, index, _array, requiredCount - length, length); // old
-                                                                                     // | before | empty | after | old |
+                // | before | empty | after | old |
 
                 using var enumerator = items.GetEnumerator();
                 var afterLength = _count - index - length;
@@ -542,15 +542,18 @@ namespace Deenote.CoreB.Notification.Collections
                     }
                 }
 
+                var afterStart = index + length;
+                if (original != _array)
+                    Array.Copy(original, afterStart, _array, afterStart, afterLength); // after
+                // | before | items A | after | old |
+
                 _count = requiredCount; // set _count so that InsertNonNotify wont overwrite old items at the end
-                var idx = index + length;
                 while (enumerator.MoveNext()) {
-                    InsertNonNotify(idx, enumerator.Current);
-                    idx++;
+                    InsertNonNotify(afterStart, enumerator.Current);
+                    afterStart++;
                 }
-                Array.Copy(original, index + length, _array, idx, afterLength); // after
-                _count = idx + afterLength;
-                return (_count + length, idx - index);
+                _count = afterStart + afterLength;
+                return (_count + length, afterStart - index);
             }
         }
 
@@ -636,6 +639,9 @@ namespace Deenote.CoreB.Notification.Collections
         {
             AssertSequential();
             ValidateReentry();
+
+            if (ReferenceEquals(items, this))
+                return;
 
             var count = InsertRangeNonNotify(0, items);
 
