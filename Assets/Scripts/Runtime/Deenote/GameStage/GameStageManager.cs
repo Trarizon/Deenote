@@ -149,22 +149,22 @@ namespace Deenote.GameStage
 
         private void CheckCollision(ChartEditorModel chart)
         {
-            for (int i = 0; i < chart.NoteNodes.Count; i++) {
-                if (chart.NoteNodes[i] is not NoteModel note)
-                    continue;
+            // for (int i = 0; i < chart.NoteNodes.Count; i++) {
+            //     if (chart.NoteNodes[i] is not NoteModel note)
+            //         continue;
 
-                for (int j = i + 1; j < chart.NoteNodes.Count; j++) {
-                    if (chart.NoteNodes[j] is not NoteModel noteCmp)
-                        continue;
+            //     for (int j = i + 1; j < chart.NoteNodes.Count; j++) {
+            //         if (chart.NoteNodes[j] is not NoteModel noteCmp)
+            //             continue;
 
-                    if (!EntityArgs.IsTimeCollided(note, noteCmp))
-                        break;
-                    if (EntityArgs.IsPositionCollided(note, noteCmp)) {
-                        note.CollisionCount++;
-                        noteCmp.CollisionCount++;
-                    }
-                }
-            }
+            //         if (!EntityArgs.IsTimeCollided(note, noteCmp))
+            //             break;
+            //         if (EntityArgs.IsPositionCollided(note, noteCmp)) {
+            //             note.CollisionCount++;
+            //             noteCmp.CollisionCount++;
+            //         }
+            //     }
+            // }
         }
     }
 }

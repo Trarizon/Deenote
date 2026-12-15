@@ -1,5 +1,6 @@
 using Deenote.Core.Helpers;
 using Deenote.CoreB.Notification;
+using Deenote.EditorModels;
 using Deenote.Entities.Models;
 using Deenote.Library;
 using System;
@@ -137,7 +138,7 @@ namespace Deenote.GameStage
             }
         }
 
-        public bool IsNoteHighlighted(NoteModel note)
+        public bool IsNoteHighlighted(NoteEditorModel note)
             => HighlightedNoteSpeed is not { } speed || Mathf.Approximately(note.Speed, speed);
 
         private float _placementNoteSpeed_bf;

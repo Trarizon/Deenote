@@ -1,11 +1,11 @@
-using Deenote.Entities.Comparisons;
-using Deenote.Entities.Models;
+using Deenote.EditorModels;
+using Deenote.EditorModels.Comparisons;
 using System;
 using System.Collections.Generic;
 
 namespace Deenote.GameStage.Models
 {
-    internal sealed class GameStageNodeActiveTimeComparer : IComparer<IStageNoteNode>
+    internal sealed class GameStageNodeActiveTimeComparer : IComparer<IStageLocatable>
     {
         private readonly GameStageManager _context;
 
@@ -14,7 +14,7 @@ namespace Deenote.GameStage.Models
             _context = context;
         }
 
-        public int Compare(IStageNoteNode x, IStageNoteNode y)
+        public int Compare(IStageLocatable x, IStageLocatable y)
         {
             var xv = new GameStageNodeView(x, _context);
             var yv = new GameStageNodeView(y, _context);
@@ -22,12 +22,12 @@ namespace Deenote.GameStage.Models
             if (cmp != 0)
                 return cmp;
 
-            cmp = NodeTimeUniqueComparer.Instance.Compare(x, y);
+            cmp = ModelComparers.TimeUnique.Compare(x, y);
             return cmp;
         }
     }
 
-    internal readonly struct GameStageNodeActiveTimeComparable : IComparable<IStageNoteNode>
+    internal readonly struct GameStageNodeActiveTimeComparable : IComparable<IStageLocatable>
     {
         private readonly GameStageManager _context;
         private readonly float _time;
@@ -37,7 +37,7 @@ namespace Deenote.GameStage.Models
             _context = context;
         }
 
-        public int CompareTo(IStageNoteNode other)
+        public int CompareTo(IStageLocatable other)
         {
             var xv = new GameStageNodeView(other, _context);
             var cmp = _time.CompareTo(xv.ActiveTime);

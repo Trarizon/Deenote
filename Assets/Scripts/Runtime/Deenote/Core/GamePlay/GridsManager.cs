@@ -13,7 +13,7 @@ namespace Deenote.Core.GamePlay
     public sealed partial class GridsManager : FlagNotifiable<GridsManager, GridsManager.NotificationFlag>, IDisposable
     {
         private readonly EditorGrids _grids;
-        private readonly IPropertyChangedRegistration _registration;
+        private readonly INotificationRegistration _registration;
 
         public GridsManager(GamePlayManager manager, StageChartEditor editor)
         {

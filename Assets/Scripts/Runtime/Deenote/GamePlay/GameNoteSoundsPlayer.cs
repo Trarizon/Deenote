@@ -34,7 +34,7 @@ namespace Deenote.GamePlay
             _hitSoundSource = hitSoundSource;
         }
 
-        private static HitSoundSource.SoundKind NoteToSoundKind(NoteModel note)
+        private static HitSoundSource.SoundKind NoteToSoundKind(NoteEditorModel note)
         {
             return note.Kind switch {
                 NoteModel.NoteKind.Slide => HitSoundSource.SoundKind.Slide,
@@ -54,13 +54,6 @@ namespace Deenote.GamePlay
                 SoundSpeed,
                 targetDspTime
             );
-        }
-
-        private readonly struct NoteTimeComparable : IComparable<IStageTimeNode>
-        {
-            private readonly float _time;
-            public NoteTimeComparable(float time) => _time = time;
-            public int CompareTo(IStageTimeNode other) => _time.CompareTo(other.Time);
         }
     }
 }

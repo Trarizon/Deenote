@@ -1,5 +1,6 @@
 #nullable enable
 
+using Deenote.EditorModels;
 using Deenote.Entities.Models;
 using Deenote.Library.Collections.Generic;
 using System;
@@ -27,7 +28,7 @@ namespace Deenote.Core.GameStage
         {
             var item = _pool.Get();
             Debug.Assert(!_trackingNotesInTimeOrder.ToList().Contains(item));
-            item.Initialize(noteModel);
+            item.Initialize(NoteEditorModel.FromData(noteModel));
             _trackingNotesInTimeOrder.Add(item);
             _trackingNotesAppearTimeOrder.Add(item);
         }

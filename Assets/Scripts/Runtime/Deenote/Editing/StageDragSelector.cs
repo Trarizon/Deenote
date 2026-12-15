@@ -1,6 +1,8 @@
 using Deenote.Core;
 using Deenote.Core.GameStage;
 using Deenote.Core.Helpers;
+using Deenote.EditorModels;
+using Deenote.EditorModels.Comparisons;
 using Deenote.Entities;
 using Deenote.Entities.Comparisons;
 using Deenote.Entities.Models;
@@ -58,7 +60,7 @@ namespace Deenote.Editing
         private DraggingState _state;
         private NoteCoord _startCoord;
         private NoteCoord _endCoord;
-        private readonly HashSet<NoteModel> _inDragRangeNotes = new();
+        private readonly HashSet<NoteEditorModel> _inDragRangeNotes = new();
         private readonly HashSet<SpeedChangeWarningModel> _inDragRangeWarnings = new();
 
         public bool IsDragSelecting => _state is DraggingState.Dragging;
@@ -119,7 +121,7 @@ namespace Deenote.Editing
             if (_startCoord == _endCoord) {
                 if (viewportPoint is { } vp) {
                     if (_stageManager.TryRaycastPerspectiveViewportPointToNote(vp, out var note)) {
-                        _selector.Reselect(note.NoteModel);
+                        _selector.Reselect(note.Model);
                         RefreshAllOnStage();
                     }
                     else if (_stageManager.TryRaycastPerspectiveViewportPointToWarningNote(vp, out var warning)) {
@@ -152,10 +154,10 @@ namespace Deenote.Editing
             // 我在考虑从raycast映射后的coord直接就是考虑sprite size后的coord，
             // 这个size问题能不能试着在raycast2coord的方法里解决
 
-            using var pn_add = ListPool<NoteModel>.Get(out var notesSelect);
-            using var pn_rmv = ListPool<NoteModel>.Get(out var notesRemove);
+            using var pn_add = ListPool<NoteEditorModel>.Get(out var notesSelect);
+            using var pn_rmv = ListPool<NoteEditorModel>.Get(out var notesRemove);
 
-            foreach (var note in _projectManager.CurrentChart.EnumerateNoteModels()) {
+            foreach (var note in _projectManager.CurrentChart.Notes) {
                 bool inRange = _stageManager.IsNoteHighlighted(note) && IsNoteInSelectionRange(note);
 
                 if (_inDragRangeNotes.Contains(note)) {
@@ -178,10 +180,9 @@ namespace Deenote.Editing
                 }
             }
 
-            // TODO: arch1.1: maybe i should use custom type to replace the ObservableList<T> ...
             _selector.SelectedNotes.RemoveAll(notesRemove, static (ns, n) => ns.Contains(n));
             _selector.SelectedNotes.AddRange(notesSelect);
-            _selector.SelectedNotes.Sort(NodeTimeUniqueComparer.Instance);
+            _selector.SelectedNotes.Sort(ModelComparers.TimeUnique);
             notesRemove.Clear();
             notesSelect.Clear();
 
@@ -219,7 +220,7 @@ namespace Deenote.Editing
 
             RefreshAllOnStage();
 
-            bool IsNoteInSelectionRange(NoteModel note)
+            bool IsNoteInSelectionRange(NoteEditorModel note)
                 => IsInSelectionRange(note.Position, note.Size, note.Time, note.Speed);
 
             bool IsWarningInSelectionRange(SpeedChangeWarningModel warning)

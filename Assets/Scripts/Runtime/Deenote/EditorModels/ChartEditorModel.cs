@@ -1,17 +1,20 @@
 using Deenote.CoreB;
 using Deenote.CoreB.Notification;
+using Deenote.CoreB.Notification.Collections;
+using Deenote.EditorModels.Comparisons;
 using Deenote.Entities;
 using Deenote.Entities.Models;
 using Deenote.Library.Collections.Generic;
 using System;
 using System.Collections;
+using System.Linq;
 
 namespace Deenote.EditorModels
 {
-    public class ChartEditorModel : INotifyPropertyChanged<ChartEditorModel?>
+    public sealed partial class ChartEditorModel : INotifyPropertyChanged<ChartEditorModel>
     {
         internal ChartModel _model;
-        public event Action<ChartEditorModel?, PropertyChangedEventArgs>? PropertyChanged;
+        public event Action<ChartEditorModel, PropertyChangedEventArgs>? PropertyChanged;
 
         private string _name_bf = "";
         public string Name
@@ -91,7 +94,12 @@ namespace Deenote.EditorModels
             }
         }
 
-        public SortedList<IStageNoteNode> NoteNodes => _model.NoteNodes;
+        private ObservableList<NoteEditorModel> _notes;
+        private ObservableList<IStageLocatable> _stageNotes;
+        public ObservableList<NoteEditorModel> Notes => _notes;
+        /// <summary><see cref="Notes"/> and their tails (for hold notes)</summary>
+        public ObservableList<IStageLocatable> StageNotes => _stageNotes;
+
         public SortedList<SoundNoteModel> BackgroundSoundNotes => _model.BackgroundSoundNotes;
         public SortedList<SpeedChangeWarningModel> SpeedChangeWarnings => _model.SpeedChangeWarnings;
         public SortedList<SpeedLineValueModel> SpeedLines => _model.SpeedLines;
@@ -107,10 +115,18 @@ namespace Deenote.EditorModels
             Speed = model.Speed;
             RemapMinVolume = model.RemapMinVolume;
             RemapMaxVolume = model.RemapMaxVolume;
-        }
 
-        public SpanExtensions.OfTypeIterator<IStageNoteNode, NoteModel> EnumerateNoteModels()
-            => NoteNodes.AsSpan().OfType<IStageNoteNode, NoteModel>();
+            _notes = new(_model.NoteNodes.OfType<NoteModel>().Select(NoteEditorModel.FromData));
+            _stageNotes = new(_notes);
+            foreach (var note in _notes) {
+                if (note.IsHold) {
+                    _stageNotes.Add(note.Tail);
+                }
+            }
+            _stageNotes.Sort(ModelComparers.TimeUnique);
+
+            NoteHelpers.InitializeCollision(this);
+        }
 
         public ChartModel ToModel() => _model;
     }

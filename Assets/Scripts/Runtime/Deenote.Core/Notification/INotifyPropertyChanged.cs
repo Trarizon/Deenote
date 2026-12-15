@@ -22,7 +22,7 @@ namespace Deenote.CoreB.Notification
             => string.IsNullOrEmpty(PropertyName) || PropertyName == propertyName0 || PropertyName == propertyName1;
     }
 
-    public readonly struct PropertyChangedRegistration<T> : IPropertyChangedRegistration where T : INotifyPropertyChanged<T>
+    public readonly struct PropertyChangedRegistration<T> : INotificationRegistration where T : INotifyPropertyChanged<T>
     {
         internal readonly T _self;
         internal readonly Action<T, PropertyChangedEventArgs> _action;

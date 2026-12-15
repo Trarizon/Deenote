@@ -1,4 +1,5 @@
 using Deenote.Core.GameStage;
+using Deenote.EditorModels;
 using Deenote.Entities.Models;
 using TMPro;
 using UnityEngine;
@@ -19,7 +20,7 @@ namespace Deenote.GameStage.World
 
         void LateUpdate()
         {
-            _text.SetText("{0}", ((IStageNoteNode?)_note.NoteModel)?.Uid ?? 0);
+            _text.SetText("{0}", _note.Model?.Uid ?? 0);
         }
     }
 

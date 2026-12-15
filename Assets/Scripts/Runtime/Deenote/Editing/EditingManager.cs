@@ -1,5 +1,7 @@
 using Deenote.CoreB.Notification;
 using Deenote.Editing.Grids;
+using Deenote.Editing.Operations;
+using Deenote.Entities;
 using Deenote.Systems.Configurations;
 
 namespace Deenote.Editing;
@@ -16,7 +18,7 @@ public sealed class EditingManager
     public ChartEditor ChartEditor { get; }
 
     internal EditingManager(ChartNotesSelector notesSelector, StageDragSelector dragSelector, StageNotesPlacer2 notesPlacer,
-        EditorGrids grids)
+        EditorGrids grids, OperationMemento2 operationMemento, ChartEditor chartEditor)
     {
         Grids = grids;
         NotesSelector = notesSelector;
@@ -24,8 +26,8 @@ public sealed class EditingManager
         NotesPlacer = notesPlacer;
 
         NotesClipBoard = new();
-        OperationMemento = new();
-        ChartEditor = new(OperationMemento, App.ProjectManager, notesSelector);
+        OperationMemento = operationMemento;
+        ChartEditor = chartEditor;
 
         App.ProjectManager.RegisterPropertyChanged((s, e) =>
         {
@@ -51,5 +53,15 @@ public sealed class EditingManager
         Grids.PositionGridVisible = configs.GetBoolean("stage/grids/pos_grid_visible", true);
         Grids.TimeGridSubBeatCount = configs.GetInt32("stage/grids/time_grid_count", 1);
         Grids.TimeGridVisible = configs.GetBoolean("stage/grids/time_grid_visible", true);
+    }
+
+    // TODO: 不知道放哪，先放这
+    public void InsertTempo(TempoRange range)
+    {
+        if (App.ProjectManager.CurrentProject2 is null)
+            return;
+
+        var op = App.ProjectManager.CurrentProject2.GetInsertTempoOperation(range);
+        OperationMemento.Do(op);
     }
 }

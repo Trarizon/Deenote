@@ -11,9 +11,11 @@ using System.Runtime.ExceptionServices;
 
 namespace Deenote.CoreB.Notification.Collections
 {
-    public sealed class ObservableList<T> : IList<T>, IReadOnlyList<T>
+    public sealed class ObservableList<T> : IList<T>, IReadOnlyList<T>,
+        INotifyPropertyChanged<ObservableList<T>>
     {
         public event ObservableListChangedEventHandler<T>? CollectionChanged;
+        public event Action<ObservableList<T>, PropertyChangedEventArgs>? PropertyChanged;
 
         // |---------------|
         // the items are:
@@ -77,11 +79,15 @@ namespace Deenote.CoreB.Notification.Collections
             }
         }
 
+        /// <summary>
+        /// This may throw if called in <see cref="CollectionChanged"/> callback
+        /// </summary>
+        /// <returns></returns>
         public ReadOnlySpan<T> AsSpan()
         {
             if (_skipLength != 0)
                 ThrowNonSequentialStatus();
-            return _array.AsSpan(_skip, _count - _skip);
+            return _array.AsSpan(0, _count);
         }
 
         public void Add(T item)
@@ -93,6 +99,7 @@ namespace Deenote.CoreB.Notification.Collections
             AddNonNotify(item);
 
             RaiseCollectionChanged(ObservableListChangedEventArgs<T>.Add(index, ref _array[index]));
+            RaisePropertyChanged(nameof(Count));
         }
 
         private void AddNonNotify(T item)
@@ -126,6 +133,7 @@ namespace Deenote.CoreB.Notification.Collections
                         _array[_count++] = item;
                 }
                 RaiseCollectionChanged(ObservableListChangedEventArgs<T>.Add(index, _array.AsSpan(index, count)));
+                RaisePropertyChanged(nameof(Count));
                 return;
             }
 
@@ -134,6 +142,7 @@ namespace Deenote.CoreB.Notification.Collections
 
             if (_count > index) {
                 RaiseCollectionChanged(ObservableListChangedEventArgs<T>.Add(index, _array.AsSpan(index, _count - index)));
+                RaisePropertyChanged(nameof(Count));
             }
         }
 
@@ -151,6 +160,7 @@ namespace Deenote.CoreB.Notification.Collections
             _count += items.Length;
 
             RaiseCollectionChanged(ObservableListChangedEventArgs<T>.Add(index, items));
+            RaisePropertyChanged(nameof(Count));
         }
 
         public void Insert(int index, T item)
@@ -164,6 +174,7 @@ namespace Deenote.CoreB.Notification.Collections
             InsertNonNotify(index, item);
 
             RaiseCollectionChanged(ObservableListChangedEventArgs<T>.Add(index, ref _array[index]));
+            RaisePropertyChanged(nameof(Count));
         }
 
         private void InsertNonNotify(int index, T item)
@@ -192,15 +203,16 @@ namespace Deenote.CoreB.Notification.Collections
             if ((uint)index > (uint)Count)
                 ThrowArgumentOutOfRangeException(nameof(index));
 
-            var inserted = InsertRangeNonNotify(index, items);
+            var inserted = InsertRangeNonSelfNonNotify(index, items);
 
             if (inserted > 0) {
                 RaiseCollectionChanged(ObservableListChangedEventArgs<T>.Add(index, _array.AsSpan(index, inserted)));
+                RaisePropertyChanged(nameof(Count));
             }
         }
 
         /// <returns>The number of items inserted.</returns>
-        private int InsertRangeNonNotify(int index, IEnumerable<T> items)
+        private int InsertRangeNonSelfNonNotify(int index, IEnumerable<T> items)
         {
             Debug.Assert((uint)index <= (uint)Count);
             Debug.Assert(!ReferenceEquals(items, this));
@@ -250,6 +262,7 @@ namespace Deenote.CoreB.Notification.Collections
             InsertRangeNonNotify(index, items);
 
             RaiseCollectionChanged(ObservableListChangedEventArgs<T>.Add(index, _array.AsSpan(index, items.Length)));
+            RaisePropertyChanged(nameof(Count));
         }
 
         private void InsertRangeNonNotify(int index, ReadOnlySpan<T> items)
@@ -286,6 +299,8 @@ namespace Deenote.CoreB.Notification.Collections
             }
         }
 
+        public void InsertRange(int index,T[] array) => InsertRange(index, array.AsSpan());
+
         public void RemoveAt(int index)
         {
             if ((uint)index >= (uint)Count)
@@ -306,6 +321,7 @@ namespace Deenote.CoreB.Notification.Collections
             _skipLength = 1;
             try {
                 RaiseCollectionChanged(ObservableListChangedEventArgs<T>.Remove(index, ref _array[index]));
+                RaisePropertyChanged(nameof(Count));
             } finally {
                 var restore = _skip + _skipLength;
                 Array.Copy(_array, restore, _array, _skip, _count - restore);
@@ -346,6 +362,7 @@ namespace Deenote.CoreB.Notification.Collections
             _skipLength = length;
             try {
                 RaiseCollectionChanged(ObservableListChangedEventArgs<T>.Remove(start, _array.AsSpan(start, length)));
+                RaisePropertyChanged(nameof(Count));
             } finally {
                 var restore = _skip + _skipLength;
                 Array.Copy(_array, restore, _array, _skip, _count - restore);
@@ -411,6 +428,7 @@ namespace Deenote.CoreB.Notification.Collections
 
                 if (notify > 0)
                     RaiseCollectionChanged(ObservableListChangedEventArgs<T>.Remove(count, _array.AsSpan(ptr - notify, notify)));
+                RaisePropertyChanged(nameof(Count));
             } finally {
                 if (RuntimeHelpers.IsReferenceOrContainsReferences<T>()) {
                     Array.Clear(_array, count, ptr - count);
@@ -435,6 +453,7 @@ namespace Deenote.CoreB.Notification.Collections
 
             try {
                 RaiseCollectionChanged(ObservableListChangedEventArgs<T>.Remove(0, _array.AsSpan(0, count)));
+                RaisePropertyChanged(nameof(Count));
             } finally {
                 if (RuntimeHelpers.IsReferenceOrContainsReferences<T>()) {
                     Array.Clear(_array, 0, count);
@@ -463,7 +482,7 @@ namespace Deenote.CoreB.Notification.Collections
             int extendedLength;
             int itemsCount;
             if (index + length == _count) {
-                itemsCount = InsertRangeNonNotify(index, items);
+                itemsCount = InsertRangeNonSelfNonNotify(index, items);
                 extendedLength = _count;
                 _count -= length;
             }
@@ -473,6 +492,8 @@ namespace Deenote.CoreB.Notification.Collections
 
             try {
                 RaiseCollectionChanged(ObservableListChangedEventArgs<T>.Replace(index, _array.AsSpan(extendedLength - length, length), _array.AsSpan(index, itemsCount)));
+                if (length != itemsCount)
+                    RaisePropertyChanged(nameof(Count));
             } finally {
                 if (RuntimeHelpers.IsReferenceOrContainsReferences<T>()) {
                     Array.Clear(_array, _count, extendedLength - _count);
@@ -581,6 +602,8 @@ namespace Deenote.CoreB.Notification.Collections
 
             try {
                 RaiseCollectionChanged(ObservableListChangedEventArgs<T>.Replace(index, _array.AsSpan(extendedLength - length, length), _array.AsSpan(index, items.Length)));
+                if (length != items.Length)
+                    RaisePropertyChanged(nameof(Count));
             } finally {
                 if (RuntimeHelpers.IsReferenceOrContainsReferences<T>()) {
                     Array.Clear(_array, _count, extendedLength - _count);
@@ -643,12 +666,16 @@ namespace Deenote.CoreB.Notification.Collections
             if (ReferenceEquals(items, this))
                 return;
 
-            var count = InsertRangeNonNotify(0, items);
+            var oldCount = _count;
+
+            var count = InsertRangeNonSelfNonNotify(0, items);
 
             _skip = count;
             _skipLength = _count - count;
             try {
                 RaiseCollectionChanged(ObservableListChangedEventArgs<T>.Replace(0, _array.AsSpan(_skip, _skipLength), _array.AsSpan(0, count)));
+                if (oldCount != _count)
+                    RaisePropertyChanged(nameof(Count));
             } finally {
                 if (RuntimeHelpers.IsReferenceOrContainsReferences<T>()) {
                     Array.Clear(_array, count, _skipLength);
@@ -665,6 +692,8 @@ namespace Deenote.CoreB.Notification.Collections
             AssertSequential();
             ValidateReentry();
 
+            var oldCount = _count;
+
             if (!items.IsEmpty)
                 InsertRangeNonNotify(0, items);
 
@@ -672,6 +701,8 @@ namespace Deenote.CoreB.Notification.Collections
             _skipLength = _count - items.Length;
             try {
                 RaiseCollectionChanged(ObservableListChangedEventArgs<T>.Replace(0, _array.AsSpan(_skip, _skipLength), _array.AsSpan(0, _skip)));
+                if (oldCount != _count)
+                    RaisePropertyChanged(nameof(Count));
             } finally {
                 if (RuntimeHelpers.IsReferenceOrContainsReferences<T>()) {
                     Array.Clear(_array, items.Length, _skipLength);
@@ -778,6 +809,9 @@ namespace Deenote.CoreB.Notification.Collections
             }
         }
 
+        private void RaisePropertyChanged(string propertyName)
+            => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+
         [Conditional("DEBUG")]
         private void AssertSequential()
         {
@@ -828,6 +862,26 @@ namespace Deenote.CoreB.Notification.Collections
 
         public bool Contains<TItem>(TItem item) where TItem : IEquatable<T>
             => IndexOf(item) >= 0;
+
+        public int BinarySearch<TComparer>(T item, TComparer comparer) where TComparer : IComparer<T>
+        {
+            if (_skipLength == 0)
+                return Array.BinarySearch(_array, 0, _count, item, comparer);
+
+            var skipped = _skip + _skipLength;
+            var sep = comparer.Compare(item, _array[skipped]);
+            if (sep < 0)
+                return Array.BinarySearch(_array, 0, _skip, item, comparer);
+            else if (sep == 0)
+                return sep;
+            else {
+                var s = Array.BinarySearch(_array, skipped, _count - skipped, item, comparer);
+                if (s < 0)
+                    return s + _skipLength;
+                else
+                    return s - _skipLength;
+            }
+        }
 
         public void CopyTo(T[] array, int arrayIndex)
         {

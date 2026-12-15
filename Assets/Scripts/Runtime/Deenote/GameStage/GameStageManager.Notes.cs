@@ -3,6 +3,7 @@ using Deenote.Core.Editing;
 using Deenote.Core.GameStage;
 using Deenote.CoreB;
 using Deenote.EditorModels;
+using Deenote.EditorModels.Comparisons;
 using Deenote.Entities.Comparisons;
 using Deenote.Entities.Models;
 using System;
@@ -44,7 +45,7 @@ namespace Deenote.GameStage
             };
         }
 
-        private void RefreshStageVisibleNotes(ReadOnlySpan<NoteModel> notes)
+        private void RefreshStageVisibleNotes(ReadOnlySpan<NoteEditorModel> notes)
         {
             App.Logger.LogDebug($"RefreshStageVisibleNotes: {notes.Length}");
             if (NoteFactory is null) {
@@ -61,7 +62,7 @@ namespace Deenote.GameStage
                 _activeNotes.Add(controller);
             }
 
-            Asserts.InOrder(notes, NodeTimeComparer.Instance);
+            Asserts.InOrder(notes, ModelComparers.TimeUnique);
             GameStageNoteController? prevNote = null;
             foreach (var note in _activeNotes) {
                 note.PostInitialize(prevNote);

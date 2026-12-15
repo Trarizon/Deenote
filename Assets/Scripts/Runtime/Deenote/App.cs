@@ -68,7 +68,9 @@ namespace Deenote
 
             var notesSelector = new ChartNotesSelector(Current._projectManager);
             var grids = new EditorGrids(() => Current._projectManager.CurrentProject);
-            var notesPlacer = new StageNotesPlacer2(Current._gamePlayerManager, grids);
+            var operationMemento = new OperationMemento2();
+            var chartEditor = new ChartEditor(operationMemento, Current._projectManager, notesSelector);
+            var notesPlacer = new StageNotesPlacer2(Current._gamePlayerManager, chartEditor, grids);
 
             Current._gameStageManager = new GameStageManager(
                 foreground,
@@ -80,7 +82,7 @@ namespace Deenote
             var dragSelector = new StageDragSelector(notesSelector,
                 Current._projectManager, Current._gameStageManager, Current._gamePlayerManager);
 
-            Current._editingManager = new EditingManager(notesSelector, dragSelector, notesPlacer, grids);
+            Current._editingManager = new EditingManager(notesSelector, dragSelector, notesPlacer, grids, operationMemento, chartEditor);
 
             Current.ProjectAutoSaveTrigger = new ProjectAutoSaveTrigger();
 

@@ -1,6 +1,6 @@
 namespace Deenote.CoreB.Notification
 {
-    public readonly struct CollectionChangedRegistration<TCollection, T> : IPropertyChangedRegistration
+    public readonly struct CollectionChangedRegistration<TCollection, T> : INotificationRegistration
         where TCollection : class, INotifyCollectionChanged<TCollection, T>
     {
         internal readonly INotifyCollectionChanged<TCollection, T> _collection;

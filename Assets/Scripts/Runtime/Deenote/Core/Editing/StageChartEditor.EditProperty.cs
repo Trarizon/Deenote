@@ -4,6 +4,7 @@ using CommunityToolkit.Diagnostics;
 using CommunityToolkit.HighPerformance.Buffers;
 using Deenote.Core.Editing.Operations;
 using Deenote.Core.GamePlay;
+using Deenote.Editing.Operations;
 using Deenote.Entities;
 using Deenote.Entities.Comparisons;
 using Deenote.Entities.Models;
@@ -361,7 +362,7 @@ namespace Deenote.Core.Editing
             if (App.ProjectManager.CurrentProject2 is null)
                 return;
 
-            _operations.Do(App.ProjectManager.CurrentProject2.InsertTempo(range)
+            _operations.Do(App.ProjectManager.CurrentProject2.GetInsertTempoOperation(range)
                 .OnDone(() => NotifyFlag(NotificationFlag.ProjectTempo)));
         }
     }

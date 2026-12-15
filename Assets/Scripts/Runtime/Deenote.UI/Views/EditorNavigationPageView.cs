@@ -4,6 +4,7 @@ using Deenote.Core;
 using Deenote.Core.Editing;
 using Deenote.Core.GamePlay;
 using Deenote.CoreB.Notification;
+using Deenote.Editing;
 using Deenote.Entities;
 using Deenote.GamePlay;
 using Deenote.GameStage;
@@ -70,12 +71,14 @@ namespace Deenote.UI.Views
         private GamePlayManager2 _gamePlayManager;
         private GameStageManager _stageManager;
         private ProjectManager2 _projectManager;
+        private EditingManager _editingManager;
 
         private void Awake()
         {
             _gamePlayManager = App.GamePlayManager;
             _stageManager = App.GameStageManager;
             _projectManager = App.ProjectManager;
+            _editingManager = App.EditingManager;
         }
 
         private void Start()
@@ -231,16 +234,13 @@ namespace Deenote.UI.Views
                     // Remove notes in between
                     MainSystem.StageChartEditor.RemoveNotes(MainSystem.StageChartEditor.Selector.SelectedNotes[1..^1]);
                 };
-                _disableCurveButton.Clicked += () => MainSystem.GamePlayManager.Grids.HideCurve();
-                MainSystem.GamePlayManager.Grids.RegisterNotificationAndInvoke(
-                    GridsManager.NotificationFlag.IsCurveOnChanged,
-                    grids => _disableCurveButton.IsInteractable = grids.IsCurveOn);
+                _disableCurveButton.Clicked += () => _editingManager.Grids.HideCurve();
 
                 _fillCurveAmountInput.EditSubmitted += val =>
                 {
                     if (int.TryParse(val, out var ival)) {
                         _curveFillAmount = Mathf.Clamp(ival, MinCurveFillAmount, MaxCurveFillAmount);
-                        if (MainSystem.GamePlayManager.Grids.IsCurveOn) {
+                        if (_editingManager.Grids.IsCurveOn) {
                             _fillCurveButton.IsInteractable = _curveFillAmount > 0;
                         }
                     }
@@ -257,33 +257,30 @@ namespace Deenote.UI.Views
 
                     MainSystem.StageChartEditor.AddNotesSnappingToCurve(_curveFillAmount, applyProps[..index]);
                 };
+                
+                _editingManager.Grids.RegisterPropertyChangedAndInvoke((s, e) =>
+                {
+                    if (e.Match(nameof(s.IsCurveOn))) {
+                        _disableCurveButton.IsInteractable = s.IsCurveOn;
+                        _fillCurveButton.IsInteractable = s.IsCurveOn && _curveFillAmount > 0;
+                    }
+                }).UnregisterWhenGameObjectDestroyed(this);
+
+
                 _curveAutoApplySizeToggle.IsCheckedChanged += val => _curveAutoApplySize = val;
                 _curveAutoApplySpeedToggle.IsCheckedChanged += val => _curveAutoApplySpeed = val;
                 _curveApplySizeButton.Clicked += () => MainSystem.StageChartEditor.ApplySelectedNotesWithCurveTranform(GridsManager.CurveApplyProperty.Size);
                 _curveApplySpeedButton.Clicked += () => MainSystem.StageChartEditor.ApplySelectedNotesWithCurveTranform(GridsManager.CurveApplyProperty.Speed);
 
-                MainSystem.StageChartEditor.Selector.SelectedNotesChanged += _OnSelectedNotesChanged;
-                _OnSelectedNotesChanged(MainSystem.StageChartEditor.Selector);
-                MainSystem.GamePlayManager.Grids.RegisterNotificationAndInvoke(
-                    GridsManager.NotificationFlag.IsCurveOnChanged,
-                    grids =>
-                    {
-                        if (grids.IsCurveOn) {
-                            _fillCurveButton.IsInteractable = _curveFillAmount > 0;
-                        }
-                        else {
-                            _fillCurveButton.IsInteractable = false;
-                        }
-                    });
-
-                void _OnSelectedNotesChanged(StageNoteSelector selector)
+                _editingManager.NotesSelector.SelectedNotes.RegisterCollectionChangedAndInvoke((s, e) =>
                 {
-                    var generatable = selector.SelectedNotes.Length >= 2;
+                    var generatable = s.Count >= 2;
                     _generateCurveButton.IsInteractable = generatable;
-                    var appliable = selector.SelectedNotes.Length > 2;
+                    var appliable = s.Count > 2;
                     _curveApplySizeButton.IsInteractable = appliable;
                     _curveApplySpeedButton.IsInteractable = appliable;
-                }
+                }).UnregisterWhenGameObjectDestroyed(this);
+
             }
 
             // BPM
@@ -313,23 +310,13 @@ namespace Deenote.UI.Views
                 {
                     Asserts.NotNull(App.ProjectManager.CurrentProject2, "Project is not loaded");
                     var endTime = Mathf.Min(_bpmEndTime, App.GamePlayManager.GamePlayLength);
-                    MainSystem.StageChartEditor.InsertTempo(new Entities.TempoRange(_bpmValue, _bpmStartTime, _bpmEndTime));
+                    _editingManager.InsertTempo(new Entities.TempoRange(_bpmValue, _bpmStartTime, _bpmEndTime));
                 };
 
-                MainSystem.StageChartEditor.Selector.SelectedNotesChanged += _OnSelectedNotesChanaged;
-                _OnSelectedNotesChanaged(MainSystem.StageChartEditor.Selector);
-
-                _projectManager.RegisterPropertyChangedAndInvoke((s, e) =>
+                _editingManager.NotesSelector.SelectedNotes.RegisterCollectionChangedAndInvoke((s, e) =>
                 {
-                    if (e.Match(nameof(s.CurrentChart))) {
-                        _bpmFillButton.IsInteractable = s.CurrentChart is not null;
-                    }
-                }).UnregisterWhenGameObjectDestroyed(this);
-
-                void _OnSelectedNotesChanaged(StageNoteSelector selector)
-                {
-                    var selectedNotes = selector.SelectedNotes;
-                    if (selectedNotes.IsEmpty)
+                    var selectedNotes = s;
+                    if (selectedNotes.Count == 0)
                         return;
 
                     float start = selectedNotes[0].Time;
@@ -339,7 +326,7 @@ namespace Deenote.UI.Views
                     SyncFloatInput(_bpmStartTimeInput, _bpmStartTime);
                     SyncFloatInput(_bpmEndTimeInput, _bpmEndTime);
 
-                    if (selectedNotes.Length == 1)
+                    if (selectedNotes.Count == 1)
                         return;
 
                     float interval = end - start;
@@ -347,7 +334,14 @@ namespace Deenote.UI.Views
                         return;
                     _bpmValue = 60f / interval;
                     SyncFloatInput(_bpmValueInput, _bpmValue);
-                }
+                }).UnregisterWhenGameObjectDestroyed(this);
+
+                _projectManager.RegisterPropertyChangedAndInvoke((s, e) =>
+                {
+                    if (e.Match(nameof(s.CurrentChart))) {
+                        _bpmFillButton.IsInteractable = s.CurrentChart is not null;
+                    }
+                }).UnregisterWhenGameObjectDestroyed(this);
             }
         }
     }

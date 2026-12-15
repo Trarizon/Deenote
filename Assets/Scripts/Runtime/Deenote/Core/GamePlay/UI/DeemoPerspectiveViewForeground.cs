@@ -254,7 +254,7 @@ namespace Deenote.GamePlay.UI
             // prevHitNoteIndex wont smaller than combo, so here
             // it is asserted a valid index
             var prevHitNote = notesManager.GetPreviousHitComboNode();
-            Debug.Assert(prevHitNote?.IsComboNode ?? false);
+            Debug.Assert(prevHitNote?.IsComboNote ?? false);
 
             _comboGameObject.SetActive(true);
             var deltaTime = currentTime - prevHitNote!.Time;

@@ -1,4 +1,5 @@
 using Deenote.Core.GameStage;
+using Deenote.EditorModels;
 using Deenote.Entities;
 using Deenote.Entities.Models;
 using Deenote.GameStage.World;
@@ -15,7 +16,7 @@ namespace Deenote.GameStage
         private float ApplySpeedDiff(float speed, bool applySpeedDiffSetting)
             => !applySpeedDiffSetting || IsApplySpeedDifference ? speed : 1f;
 
-        public float GetNotePseudoTime(IStageNoteNode node, float currentTime)
+        public float GetNotePseudoTime(IStageLocatable node, float currentTime)
             => currentTime + (node.Time - currentTime) * ApplySpeedDiff(node.Speed);
 
         public float GetStageNoteActiveAheadTime(float noteSpeed)
@@ -24,7 +25,7 @@ namespace Deenote.GameStage
         public float GetStageNoteActiveAheadTime(float noteSpeed, bool applySpeedDiffSetting)
             => GetStageNoteActiveAheadTime(ApplySpeedDiff(noteSpeed, applySpeedDiffSetting));
 
-        public float GetStageNoteActiveTime(IStageNoteNode node, bool applySpeedDiffSetting = false)
+        public float GetStageNoteActiveTime(IStageLocatable node, bool applySpeedDiffSetting = false)
             => node.Time - GetStageNoteActiveAheadTime(node.Speed, applySpeedDiffSetting);
 
         public float StandardNoteAppearAheadTime => StandardNoteActiveAheadTime * GameStage!.VisibleRangePercentage;

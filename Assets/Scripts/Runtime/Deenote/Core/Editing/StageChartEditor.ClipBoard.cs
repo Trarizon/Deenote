@@ -1,6 +1,8 @@
 #nullable enable
 
+using Deenote.EditorModels;
 using System;
+using System.Linq;
 
 namespace Deenote.Core.Editing
 {
@@ -17,7 +19,7 @@ namespace Deenote.Core.Editing
         [Obsolete("Use NotesClipBoard instead")]
         public void CopySelectedNotes()
         {
-            App.EditingManager.NotesClipBoard.SetClipBoard(Selector.SelectedNotes);
+            App.EditingManager.NotesClipBoard.SetClipBoard(Selector.SelectedNotes.ToArray().Select(NoteEditorModel.FromData).ToArray());
             return;
             
             if (Selector.SelectedNotes.IsEmpty)

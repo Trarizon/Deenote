@@ -2,6 +2,8 @@ using CommunityToolkit.Diagnostics;
 using Deenote.Core.GamePlay;
 using Deenote.Core.Project;
 using Deenote.CoreB;
+using Deenote.EditorModels;
+using Deenote.EditorModels.Comparisons;
 using Deenote.Entities.Comparisons;
 using Deenote.Entities.Models;
 using Deenote.GamePlay;
@@ -33,10 +35,10 @@ namespace Deenote.GameStage
 
         public int CurrentCombo { get => _currentCombo; private set => _currentCombo = value; }
 
-        private readonly List<NoteModel> _trackingNotes = new();
-        private readonly List<NoteModel> _trackingNotesActiveOrder = new();
+        private readonly List<NoteEditorModel> _trackingNotes = new();
+        private readonly List<NoteEditorModel> _trackingNotesActiveOrder = new();
 
-        public ReadOnlySpan<NoteModel> ActiveNotes => _trackingNotes.AsSpan();
+        public ReadOnlySpan<NoteEditorModel> ActiveNotes => _trackingNotes.AsSpan();
 
         public float CurrentTime => _gamePlay.CurrentTime;
 
@@ -56,7 +58,7 @@ namespace Deenote.GameStage
         /// ComboNode that just reached judge line,
         /// <see langword="null"/> if current combo is 0 or chart is null
         /// </returns>
-        public IStageNoteNode? GetPreviousHitComboNode()
+        public IStageLocatable? GetPreviousHitComboNode()
         {
             if (_project.CurrentChart is null) {
                 App.Logger.LogWarning("Chart is null");
@@ -64,14 +66,14 @@ namespace Deenote.GameStage
             }
 
             for (int i = _nextHitNoteIndex - 1; i >= 0; i--) {
-                var note = _project.CurrentChart.NoteNodes[i];
-                if (note.IsComboNode)
+                var note = _project.CurrentChart.StageNotes[i];
+                if (note.IsComboNote)
                     return note;
             }
             return null;
         }
 
-        public NoteModel? GetPreviousHitNote()
+        public NoteEditorModel? GetPreviousHitNote()
         {
             if (_project.CurrentChart is null) {
                 App.Logger.LogWarning("Chart is null");
@@ -79,18 +81,18 @@ namespace Deenote.GameStage
             }
 
             for (int i = _nextHitNoteIndex - 1; i >= 0; i--) {
-                var note = _project.CurrentChart.NoteNodes[i];
-                if (note is NoteModel noteModel)
+                var note = _project.CurrentChart.StageNotes[i];
+                if (note is NoteEditorModel noteModel)
                     return noteModel;
             }
             return null;
         }
 
-        public IStageNoteNode? GetNextActiveNodeInTimeOrderDisplayMode()
+        public IStageLocatable? GetNextActiveNodeInTimeOrderDisplayMode()
         {
             Guard.IsNotNull(_project.CurrentChart);
 
-            var nodes = _project.CurrentChart.NoteNodes.AsSpan();
+            var nodes = _project.CurrentChart.StageNotes.AsSpan();
             if (_nextActiveNoteIndex >= nodes.Length)
                 return null;
 
@@ -108,12 +110,12 @@ namespace Deenote.GameStage
             ClearTrackNotes();
 
             var config = _stage.Config;
-            var noteNodes = chart.NoteNodes.AsSpan();
+            var noteNodes = chart.StageNotes.AsSpan();
 
             // OPTIMIZE:
             // 两种思路，一种是这里用list，每次刷新时排序，
             // 另一种是缓存这个List，但是需要实时同步谱面中note的增减以及顺序变化
-            using var lp_noteNodesInActiveOrder = ListPool<IStageNoteNode>.Get(out var noteNodesInActiveOrderList);
+            using var lp_noteNodesInActiveOrder = ListPool<IStageLocatable>.Get(out var noteNodesInActiveOrderList);
             noteNodesInActiveOrderList.Replace(noteNodes);
             noteNodesInActiveOrderList.Sort(_comparer);
             var noteNodesInActiveOrder = noteNodesInActiveOrderList.AsSpan();
@@ -151,7 +153,7 @@ namespace Deenote.GameStage
             // Notes may have different speed, so we do not track notes here
             for (; index < noteNodes.Length; index++) {
                 var node = noteNodes[index];
-                if (node is NoteModel && _stage.GetNotePseudoTime(node, currentTime) > activateNoteTime)
+                if (node is NoteEditorModel && _stage.GetNotePseudoTime(node, currentTime) > activateNoteTime)
                     break;
             }
             _nextActiveNoteIndex = index;
@@ -161,7 +163,7 @@ namespace Deenote.GameStage
                 .FindLowerBoundIndex(new GameStageNodeActiveTimeComparable(currentTime, _stage));
             for (int i = indexInActiveOrder - 1; i >= 0; i--) {
                 var node = noteNodesInActiveOrder[i];
-                if (node is NoteModel note) {
+                if (node is NoteEditorModel note) {
                     if (note.Time > currentTime) {
                         AddTrackNote(note);
                     }
@@ -169,20 +171,20 @@ namespace Deenote.GameStage
             }
             _nextActiveNoteIndexInActiveOrder = indexInActiveOrder;
 
-            _trackingNotes.Sort(NodeTimeUniqueComparer.Instance);
+            _trackingNotes.Sort(ModelComparers.TimeUnique);
             _trackingNotesActiveOrder.Sort(_comparer);
 
             ActiveNotesChanged?.Invoke(this, new(_trackingNotes));
 
-            static void TryIncrementCombo(IStageNoteNode node, ref int combo)
+            static void TryIncrementCombo(IStageLocatable node, ref int combo)
             {
-                if (node.IsComboNode)
+                if (node.IsComboNote)
                     combo++;
             }
 
-            void TryTrackNote(IStageNoteNode node, float deactivateNoteTime)
+            void TryTrackNote(IStageLocatable node, float deactivateNoteTime)
             {
-                if (node is not NoteModel note)
+                if (node is not NoteEditorModel note)
                     return;
                 if (note.EndTime > deactivateNoteTime) {
                     AddTrackNote(note);
@@ -205,13 +207,13 @@ namespace Deenote.GameStage
 
         #region Collection
 
-        private void AddTrackNote(NoteModel note)
+        private void AddTrackNote(NoteEditorModel note)
         {
             _trackingNotes.Add(note);
             _trackingNotesActiveOrder.Add(note);
         }
 
-        private void RemoveTrackNote(NoteModel note)
+        private void RemoveTrackNote(NoteEditorModel note)
         {
             _trackingNotes.Remove(note);
             _trackingNotesActiveOrder.Remove(note);
@@ -227,10 +229,10 @@ namespace Deenote.GameStage
 
         public readonly struct ActiveNotesChangedEventArgs
         {
-            private readonly List<NoteModel> _notes;
-            public ReadOnlySpan<NoteModel> ActiveNotes => _notes.AsSpan();
+            private readonly List<NoteEditorModel> _notes;
+            public ReadOnlySpan<NoteEditorModel> ActiveNotes => _notes.AsSpan();
 
-            internal ActiveNotesChangedEventArgs(List<NoteModel> activeNotes)
+            internal ActiveNotesChangedEventArgs(List<NoteEditorModel> activeNotes)
             {
                 _notes = activeNotes;
             }

@@ -13,13 +13,13 @@ namespace Deenote.CoreB.Notification
         }
     }
 
-    internal interface IObservableBinding<T, THandler> : IPropertyChangedRegistration where THandler : Delegate
+    internal interface IObservableBinding<T, THandler> : INotificationRegistration where THandler : Delegate
     {
         void Update(T value, THandler handler);
         void Append(THandler handler);
     }
 
-    internal abstract class ObservableBinding : IPropertyChangedRegistration
+    internal abstract class ObservableBinding : INotificationRegistration
     {
         // _version updates when _PropertyChanged invoked;
         // reregistration happened when _PropertyChanged invoked;

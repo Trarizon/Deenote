@@ -1,7 +1,7 @@
 using Deenote.Core;
+using Deenote.Editing.Operations;
 using Deenote.EditorModels;
-using Deenote.Entities.Comparisons;
-using Deenote.Entities.Models;
+using Deenote.EditorModels.Comparisons;
 using Deenote.Entities.Operations;
 using Deenote.Project;
 using System;
@@ -15,11 +15,6 @@ namespace Deenote.Editing
         private ProjectManager2 _projectManager;
         private ChartNotesSelector _notesSelector;
 
-        public ChartEditor(OperationMemento2 operations, ProjectManager2 projectManager)
-            : this(operations, projectManager, App.EditingManager.NotesSelector)
-        {
-        }
-
         internal ChartEditor(OperationMemento2 operations, ProjectManager2 projectManager, ChartNotesSelector notesSelector)
         {
             _operations = operations;
@@ -29,14 +24,16 @@ namespace Deenote.Editing
 
         private void OnNoteCollectionChanged()
         {
-            Asserts.InOrder(_projectManager.CurrentChart!.NoteNodes, NodeTimeUniqueComparer.Instance);
+            Asserts.InOrder(_projectManager.CurrentChart!.StageNotes, ModelComparers.TimeUnique);
             App.GameStageManager.ForEditorUpdateNotes(true, false);
             App.GamePlayManager.ForEditorUpdateAudio(true, false);
         }
 
-        public void AddNote(ChartEditorModel chart, NoteModel note)
+        public void AddNote(NoteEditorModel note) => AddNote(_projectManager.CurrentChart!, note);
+
+        public void AddNote(ChartEditorModel chart, NoteEditorModel note)
         {
-            var op = chart._model.AddNote(note)
+            var op = chart.GetAddNoteOperation(note)
                 .OnRedone(note =>
                 {
                     _notesSelector.ClearSelection();
@@ -46,7 +43,9 @@ namespace Deenote.Editing
             _operations.Do(op);
         }
 
-        public void AddNotes(ChartEditorModel chart, ReadOnlySpan<NoteModel> notes)
+        public void AddNotes(ReadOnlySpan<NoteEditorModel> notes) => AddNotes(_projectManager.CurrentChart!, notes);
+
+        public void AddNotes(ChartEditorModel chart, ReadOnlySpan<NoteEditorModel> notes)
         {
             if (notes.IsEmpty)
                 return;
@@ -56,7 +55,7 @@ namespace Deenote.Editing
                 return;
             }
 
-            var op = chart._model.AddMultipleNotes(ImmutableArray.Create(notes))
+            var op = chart.GetAddNotesOperation(notes.ToImmutableArray())
                 .OnRedone(notes =>
                 {
                     _notesSelector.Reselect(notes.AsSpan());
@@ -66,12 +65,12 @@ namespace Deenote.Editing
                 {
                     _notesSelector.SelectedNotes.RemoveAll(notes, (ns, n) => ns.Contains(n));
                     OnNoteCollectionChanged();
-                    Asserts.InOrder(chart.NoteNodes, NodeTimeUniqueComparer.Instance);
+                    Asserts.InOrder(chart.StageNotes, ModelComparers.TimeUnique);
                 });
             _operations.Do(op);
         }
 
-        public void RemoveNotes(ChartEditorModel chart, ReadOnlySpan<NoteModel> notes)
+        public void RemoveNotes(ChartEditorModel chart, ReadOnlySpan<NoteEditorModel> notes)
         {
             if (notes.IsEmpty)
                 return;
@@ -80,9 +79,9 @@ namespace Deenote.Editing
             _operations.Do(op);
         }
 
-        public IUndoableOperation GetRemoveNotesOperation(ChartEditorModel chart, ReadOnlySpan<NoteModel> notes)
+        public IUndoableOperation GetRemoveNotesOperation(ChartEditorModel chart, ReadOnlySpan<NoteEditorModel> notes)
         {
-            return chart._model.RemoveOrderedNotes(ImmutableArray.Create(notes))
+            return chart.GetRemoveNotesOperation(notes.ToImmutableArray())
                 .OnRedone(notes =>
                 {
                     _notesSelector.ClearSelection();
@@ -92,7 +91,7 @@ namespace Deenote.Editing
                 {
                     _notesSelector.SelectedNotes.AddRange(notes.AsSpan());
                     OnNoteCollectionChanged();
-                    Asserts.InOrder(chart.NoteNodes, NodeTimeUniqueComparer.Instance);
+                    Asserts.InOrder(chart.StageNotes, ModelComparers.TimeUnique);
                 });
         }
     }

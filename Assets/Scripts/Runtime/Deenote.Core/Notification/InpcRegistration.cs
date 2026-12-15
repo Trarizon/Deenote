@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace Deenote.CoreB.Notification
 {
-    public interface IPropertyChangedRegistration
+    public interface INotificationRegistration
     {
         void Unregister();
     }
@@ -17,7 +17,7 @@ namespace Deenote.CoreB.Notification
         sealed class Tpl<T1, T2> { public T1 Item1 = default!; public T2 Item2 = default!; }
 
         public static T UnregisterWhenGameObjectDestroyed<T>(this T registration, GameObject gameObject)
-            where T : IPropertyChangedRegistration
+            where T : INotificationRegistration
         {
             var tuple = new Tpl<T, CancellationTokenRegistration>();
             tuple.Item1 = registration;
@@ -32,10 +32,10 @@ namespace Deenote.CoreB.Notification
         }
 
         public static T UnregisterWhenGameObjectDestroyed<T>(this T registration, Component component)
-            where T : IPropertyChangedRegistration
+            where T : INotificationRegistration
             => registration.UnregisterWhenGameObjectDestroyed(component.gameObject);
 
-        public static IPropertyChangedRegistration RegisterPropertyChanged<T>(this T self, Action<T, PropertyChangedEventArgs, ObservableBindingToken> action)
+        public static INotificationRegistration RegisterPropertyChanged<T>(this T self, Action<T, PropertyChangedEventArgs, ObservableBindingToken> action)
             where T : class, INotifyPropertyChanged<T>
         {
 #pragma warning disable CS8631 // The type cannot be used as type parameter in the generic type or method. Nullability of type argument doesn't match constraint type.
@@ -45,7 +45,7 @@ namespace Deenote.CoreB.Notification
 #pragma warning restore CS8631
         }
 
-        public static IPropertyChangedRegistration RegisterPropertyChangedAndInvoke<T>(this T self, Action<T, PropertyChangedEventArgs, ObservableBindingToken> action)
+        public static INotificationRegistration RegisterPropertyChangedAndInvoke<T>(this T self, Action<T, PropertyChangedEventArgs, ObservableBindingToken> action)
             where T : class, INotifyPropertyChanged<T>
         {
 #pragma warning disable CS8631 // The type cannot be used as type parameter in the generic type or method. Nullability of type argument doesn't match constraint type.

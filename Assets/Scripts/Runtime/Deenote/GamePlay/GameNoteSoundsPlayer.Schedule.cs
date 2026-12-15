@@ -1,3 +1,5 @@
+using Deenote.EditorModels;
+using Deenote.EditorModels.Comparisons;
 using Deenote.Entities.Comparisons;
 using Deenote.Entities.Models;
 using Deenote.Library.Collections;
@@ -40,14 +42,14 @@ namespace Deenote.GamePlay
             var chart = Chart;
             double horizonChartTime = transport.ChartTimeAtDsp(dspNow + AudioLookaheadSeconds);
 
-            while (_nextScheduledNoteIndex < chart.NoteNodes.Count) {
-                var node = chart.NoteNodes[_nextScheduledNoteIndex];
+            while (_nextScheduledNoteIndex < chart.StageNotes.Count) {
+                var node = chart.StageNotes[_nextScheduledNoteIndex];
                 if (node.Time > horizonChartTime)
                     break;
 
                 // Holds intentionally trigger only at their head. NoteTailNode
                 // participates in display/combo logic but never schedules audio.
-                if (node is NoteModel note) {
+                if (node is NoteEditorModel note) {
                     double targetDspTime = transport.DspTimeAtChart(note.Time);
                     if (targetDspTime >= dspNow + MinAudioScheduleLeadSeconds) {
                         this._hitSoundSource.ScheduleSound(NoteToSoundKind(note), targetDspTime, HitSoundVolume);
@@ -91,8 +93,8 @@ namespace Deenote.GamePlay
             }
 
             var chart = Chart;
-            _nextScheduledNoteIndex = chart.NoteNodes.AsSpan()
-                .FindLowerBoundIndex(new NodeTimeComparable((float)chartTime));
+            _nextScheduledNoteIndex = chart.StageNotes.AsSpan()
+                .FindLowerBoundIndex(new NoteTimeComparable((float)chartTime));
             _nextScheduledBackgroundNoteIndex = chart.BackgroundSoundNotes.AsSpan()
                 .FindLowerBoundIndex(new NodeTimeComparable((float)chartTime));
         }

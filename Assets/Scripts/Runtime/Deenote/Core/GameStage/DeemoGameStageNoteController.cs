@@ -39,7 +39,7 @@ namespace Deenote.Core.GameStage
 
         protected override void SetNoteSprite()
         {
-            var prefab = NoteModel switch {
+            var prefab = Model switch {
                 { Kind: NoteModel.NoteKind.Swipe } => _config.SwipeNoteSpriteData,
                 { Kind: NoteModel.NoteKind.Slide } => _config.SlideNoteSpriteData,
                 { HasSounds: true } => _config.ClickNoteSpriteData,
@@ -50,7 +50,7 @@ namespace Deenote.Core.GameStage
             _noteSpriteRenderer.transform.localScale = Vector3.one * prefab.Scale;
             _waveColor = prefab.WaveColor;
 
-            if (NoteModel.IsHold) {
+            if (Model.IsHold) {
                 _holdBodySpriteRenderer.gameObject.SetActive(true);
             }
             else {
@@ -63,20 +63,20 @@ namespace Deenote.Core.GameStage
         protected override void SetNoteSize()
         {
 
-            var prefab = NoteModel switch {
+            var prefab = Model switch {
                 { Kind: NoteModel.NoteKind.Swipe } => _config.SwipeNoteSpriteData,
                 { Kind: NoteModel.NoteKind.Slide } => _config.SlideNoteSpriteData,
                 { HasSounds: true } => _config.ClickNoteSpriteData,
                 _ when _stage.StageManager.IsPianoNotesDistinguished => _config.NoSoundNoteSpriteData,
                 _ => _config.ClickNoteSpriteData,
             };
-            _headTransform.localScale = new Vector3(NoteModel.Size, 1f, 1f);
+            _headTransform.localScale = new Vector3(Model.Size, 1f, 1f);
 
-            if (NoteModel.IsHold) {
-                _holdBodyTransform.WithLocalScaleX(NoteModel.Size);
+            if (Model.IsHold) {
+                _holdBodyTransform.WithLocalScaleX(Model.Size);
             }
 
-            _noteEffect.SetNoteSizeScaler(NoteModel.Size);
+            _noteEffect.SetNoteSizeScaler(Model.Size);
         }
 
         protected override void SetNoteSpriteRendererAlpha(float alpha)
@@ -92,7 +92,7 @@ namespace Deenote.Core.GameStage
                 : Color.white;
 
             if (isHolding) {
-                _noteEffect.SetHoldingEffect(0, NoteModel.Duration);
+                _noteEffect.SetHoldingEffect(0, Model.Duration);
             }
         }
 

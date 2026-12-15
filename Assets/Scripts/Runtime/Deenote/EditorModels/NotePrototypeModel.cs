@@ -8,7 +8,8 @@ using System.Collections.Generic;
 
 namespace Deenote.EditorModels
 {
-    public sealed class NotePrototypeModel : INotifyPropertyChanged<NotePrototypeModel>, IStageTimeNode, INoteLink<NotePrototypeModel>
+    public sealed class NotePrototypeModel : INotifyPropertyChanged<NotePrototypeModel>,
+        IStageTimeNode, INoteLink<NotePrototypeModel>, INoteLinkMutable<NotePrototypeModel>
     {
         private float _time_bf;
         public float Time
@@ -99,16 +100,32 @@ namespace Deenote.EditorModels
 
         public NotePrototypeModel? NextLink { get => _nextLink; }
         public NotePrototypeModel? PrevLink { get => _prevLink; }
+        NotePrototypeModel? INoteLinkMutable<NotePrototypeModel>.PrevLink { get => PrevLink; set => _prevLink = value; }
+        NotePrototypeModel? INoteLinkMutable<NotePrototypeModel>.NextLink { get => NextLink; set => _nextLink = value; }
 
         public NotePrototypeModel()
         {
         }
 
-        public NoteModel CreateAt(NoteCoord coord)
+        public NoteEditorModel CreateAt(NoteCoord coord)
         {
-            var data = ToDataNonLinkInfo();
-            data.PositionCoord += coord;
-            return data;
+            var model = ToModelNonLinkInfo();
+            model.PositionCoord += coord;
+            return model;
+        }
+
+        public NoteEditorModel ToModelNonLinkInfo()
+        {
+            var model = new NoteEditorModel {
+                Time = Time,
+                Position = Position,
+                Size = Size,
+                Duration = Duration,
+                Speed = Speed,
+                Kind = Kind,
+            };
+            model.Sounds.AddRange(Sounds);
+            return model;
         }
 
         public NoteModel ToDataNonLinkInfo()
@@ -122,6 +139,17 @@ namespace Deenote.EditorModels
                 Kind = Kind,
             };
             return data;
+        }
+
+        public void FromModelNonLinkInfo(NoteEditorModel noteModel, NoteCoord baseCoord)
+        {
+            Time = noteModel.Time - baseCoord.Time;
+            Position = noteModel.Position - baseCoord.Position;
+            Size = noteModel.Size;
+            Duration = noteModel.Duration;
+            Speed = noteModel.Speed;
+            Kind = noteModel.Kind;
+            Sounds.Replace(noteModel.Sounds);
         }
 
         public void FromDataNonLinkInfo(NoteModel noteModel, NoteCoord baseCoord)
@@ -146,41 +174,6 @@ namespace Deenote.EditorModels
             if (cloneSounds) {
                 target.Sounds.Replace(Sounds);
             }
-        }
-
-        internal static class Marshal
-        {
-            public static void Link(NotePrototypeModel prev, NotePrototypeModel next)
-            {
-                prev._nextLink = next;
-                next._prevLink = prev;
-            }
-
-            public static void UnlinkNext(NotePrototypeModel note)
-            {
-                if (note._nextLink is not null)
-                    note._nextLink._prevLink = null;
-                note._nextLink = null;
-            }
-
-            public static void UnlinkPrev(NotePrototypeModel note)
-            {
-                if (note._prevLink is not null)
-                    note._prevLink._nextLink = null;
-                note._prevLink = null;
-            }
-        }
-    }
-
-    public static class NotePrototypeExtensions
-    {
-        public static void Clone(this ReadOnlySpan<NotePrototypeModel> prototypes, Span<NotePrototypeModel> destination)
-        {
-            Guard.HasSizeEqualTo(prototypes, destination);
-            for (int i = 0; i < prototypes.Length; i++) {
-                prototypes[i].CloneTo(destination[i]);
-            }
-            NoteLinkHelpers.CloneLinkInfos(prototypes, destination);
         }
     }
 }

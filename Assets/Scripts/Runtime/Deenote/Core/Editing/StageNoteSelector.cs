@@ -3,6 +3,7 @@
 using Deenote.Core.GamePlay;
 using Deenote.Core.GameStage;
 using Deenote.CoreB.Notification;
+using Deenote.EditorModels;
 using Deenote.Entities;
 using Deenote.Entities.Comparisons;
 using Deenote.Entities.Models;
@@ -425,7 +426,7 @@ namespace Deenote.Core.Editing
             _selectedWarnings.Clear();
 
             foreach (var note in _game.CurrentChart.EnumerateNoteModels()) {
-                bool inRange = App.GameStageManager.IsNoteHighlighted(note) && IsInSelectionRange(note);
+                bool inRange = App.GameStageManager.IsNoteHighlighted(NoteEditorModel.FromData(note)) && IsInSelectionRange(note);
 
                 note.SetIsInSelectionRange(inRange);
                 if (inRange)

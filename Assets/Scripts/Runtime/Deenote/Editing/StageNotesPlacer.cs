@@ -50,6 +50,7 @@ namespace Deenote.Editing
         #endregion
 
         private GamePlayManager2 _gamePlayManager;
+        private ChartEditor _chartEditor;
         private readonly EditorGrids _grids;
 
         private NotePrototypeModel _metaPrototype;
@@ -159,9 +160,10 @@ namespace Deenote.Editing
             }
         }
 
-        public StageNotesPlacer2(GamePlayManager2 gamePlayManager, EditorGrids grids)
+        public StageNotesPlacer2(GamePlayManager2 gamePlayManager, ChartEditor chartEditor, EditorGrids grids)
         {
             _gamePlayManager = gamePlayManager;
+            _chartEditor = chartEditor;
             _grids = grids;
 
             _metaPrototype = new NotePrototypeModel();
@@ -218,7 +220,7 @@ namespace Deenote.Editing
                 span[i] = _prototypePool.Get();
                 notes[i].CloneTo(span[i]);
             }
-            NoteLinkHelpers.CloneLinkInfos(notes, span);
+            NoteHelpers.CloneLinkInfos(notes, span);
             Prototypes.Replace(span);
             PrototypesChanged?.Invoke(this);
         }
@@ -252,19 +254,19 @@ namespace Deenote.Editing
                 var prototype = Prototypes[0];
                 var data = prototype.CreateAt(AnchorCoord);
                 ClampNote(data);
-                MainSystem.StageChartEditor.AddNote(data, data.PositionCoord);
+                _chartEditor.AddNote(data);
                 return;
             }
 
             var prototypes = Prototypes;
-            using var so = SpanOwner<NoteModel>.Allocate(prototypes.Count);
+            using var so = SpanOwner<NoteEditorModel>.Allocate(prototypes.Count);
             var span = so.Span;
             for (int i = 0; i < prototypes.Count; i++) {
                 span[i] = prototypes[i].CreateAt(AnchorCoord);
                 ClampNote(span[i]);
             }
-            NoteLinkHelpers.CloneLinkInfos(prototypes.AsSpan(), span);
-            MainSystem.StageChartEditor.AddMultipleNotes(span, span[0].PositionCoord);
+            NoteHelpers.CloneLinkInfos(prototypes.AsSpan(), span);
+            _chartEditor.AddNotes(span);
         }
 
         public void MovingPlaceSingle(NoteCoord coord, Vector2 screenDelta)
@@ -414,7 +416,7 @@ namespace Deenote.Editing
             AnchorCoord = _grids.Quantize(coord, SnapToPositionGrids, SnapToTimeGrids);
         }
 
-        private void ClampNote(NoteModel note)
+        private void ClampNote(NoteEditorModel note)
         {
             note.PositionCoord = NoteCoord.Clamp(note.PositionCoord, _gamePlayManager.GamePlayLength);
             note.Duration = Mathf.Min(note.Duration, _gamePlayManager.GamePlayLength - note.Time);

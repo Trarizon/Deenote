@@ -1,13 +1,13 @@
-using Deenote.Entities.Models;
+using Deenote.EditorModels;
 
 namespace Deenote.GameStage.Models
 {
     internal readonly struct GameStageNodeView
     {
-        private readonly IStageNoteNode _node;
+        private readonly IStageLocatable _node;
         private readonly GameStageManager _context;
 
-        public GameStageNodeView(IStageNoteNode node, GameStageManager context)
+        public GameStageNodeView(IStageLocatable node, GameStageManager context)
         {
             _node = node;
             _context = context;

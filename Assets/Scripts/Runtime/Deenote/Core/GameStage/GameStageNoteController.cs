@@ -1,11 +1,13 @@
 using Deenote.CoreB.Unity;
+using Deenote.EditorModels;
+using Deenote.EditorModels.Comparisons;
 using Deenote.Entities;
-using Deenote.Entities.Comparisons;
 using Deenote.Entities.Models;
 using Deenote.GamePlay;
 using Deenote.GameStage;
 using Deenote.Library;
 using Deenote.Library.Mathematics;
+using System;
 using TriInspector;
 using UnityEngine;
 
@@ -17,6 +19,10 @@ namespace Deenote.Core.GameStage
         protected GameStageController _stage = default!;
         private GamePlayManager2 _gamePlayManager = default!;
 
+        [ShowInInspector]
+        public NoteEditorModel Model { get; private set; } = default!;
+
+        [Obsolete("Deprecated")]
         public NoteModel NoteModel { get; private set; } = default!;
 
         private (Vector2, Vector2)? _linkLine;
@@ -39,7 +45,7 @@ namespace Deenote.Core.GameStage
                 if (_stage is null) return 0;
 #endif
 
-                var suddenPlusAheadTime = _stage.StageManager.GetStageNoteAppearAheadTime(NoteModel.Speed, true);
+                var suddenPlusAheadTime = _stage.StageManager.GetStageNoteAppearAheadTime(Model.Speed, true);
                 float aheadTime;
                 if (App.GameStageManager.IsEarlyDisplaySlowNotes) {
                     aheadTime = suddenPlusAheadTime;
@@ -51,12 +57,6 @@ namespace Deenote.Core.GameStage
             }
         }
 
-        [ShowInInspector, Group("Note")]
-        float Time => NoteModel?.Time ?? 0;
-
-        [ShowInInspector, Group("Note")]
-        float Uid => ((IStageNoteNode?)NoteModel)?.Uid ?? 0;
-
         internal void OnInstantiate(GameStageController stage)
         {
             _stage = stage;
@@ -64,9 +64,9 @@ namespace Deenote.Core.GameStage
             _gamePlayManager = App.GamePlayManager;
         }
 
-        internal void Initialize(NoteModel noteModel)
+        internal void Initialize(NoteEditorModel noteModel)
         {
-            NoteModel = noteModel;
+            Model = noteModel;
         }
 
         internal void PostInitialize(GameStageNoteController? previousStageNote)
@@ -123,7 +123,7 @@ namespace Deenote.Core.GameStage
                 case NoteDisplayState.HitEffect:
                     SetNotePositionZ(0f);
                     SetLinkLine();
-                    SetHitEffect(-_stageDeltaTime - NoteModel.GetActualDuration());
+                    SetHitEffect(-_stageDeltaTime - Model.ActualDuration);
                     break;
             }
         }
@@ -134,7 +134,7 @@ namespace Deenote.Core.GameStage
                 return NoteDisplayState.Invisible;
             if (_stageDeltaTime >= 0)
                 return NoteDisplayState.Fall;
-            if (_stageDeltaTime > -NoteModel.GetActualDuration())
+            if (_stageDeltaTime > -Model.ActualDuration)
                 return NoteDisplayState.Holding;
             return NoteDisplayState.HitEffect;
 
@@ -146,7 +146,7 @@ namespace Deenote.Core.GameStage
                 if (!App.GameStageManager.IsEarlyDisplaySlowNotes) {
                     // In TimeOrder mode, the note should display only after its previous note displayed
                     if (App.GameStageManager.NotesManager.GetNextActiveNodeInTimeOrderDisplayMode() is { } next) {
-                        if (NodeTimeUniqueComparer.Instance.Compare(NoteModel, next) >= 0) {
+                        if (ModelComparers.TimeUnique.Compare(Model, next) >= 0) {
                             return true;
                         }
                     }
@@ -163,7 +163,7 @@ namespace Deenote.Core.GameStage
 
         public void RefreshStageDeltaTime()
         {
-            _stageDeltaTime = NoteModel.Time - _gamePlayManager.CurrentTime;
+            _stageDeltaTime = Model.Time - _gamePlayManager.CurrentTime;
             RefreshTimeDisplayState();
         }
 
@@ -173,7 +173,7 @@ namespace Deenote.Core.GameStage
         }
 
         /// <summary>
-        /// Set note's properties according to <see cref="NoteModel"/>, except time
+        /// Set note's properties according to <see cref="Model"/>, except time
         /// </summary>
         public void RefreshVisual()
         {
@@ -215,7 +215,7 @@ namespace Deenote.Core.GameStage
 
         private void SetNotePositionX()
         {
-            transform.WithLocalPositionX(_stage.StageManager.ConvertCoordPositionToWorldX(NoteModel.Position));
+            transform.WithLocalPositionX(_stage.StageManager.ConvertCoordPositionToWorldX(Model.Position));
         }
 
         protected abstract void SetNoteSprite();
@@ -224,7 +224,7 @@ namespace Deenote.Core.GameStage
 
         private void SetNotePositionZ(float time)
         {
-            float z = _stage.StageManager.ConvertCoordTimeToWorldZ(time, NoteModel.Speed, true);
+            float z = _stage.StageManager.ConvertCoordTimeToWorldZ(time, Model.Speed, true);
             transform.WithLocalPositionZ(z);
         }
 
@@ -235,7 +235,7 @@ namespace Deenote.Core.GameStage
             var appearAheadTime = AppearAheadTime;
             var noteFadeInEndTime = appearAheadTime * (1 - _stage.Config.NoteFadeInRatio);
 
-            var maxAlpha = _stage.StageManager.HighlightedNoteSpeed is { } hlSpeed && !Mathf.Approximately(NoteModel.Speed, hlSpeed)
+            var maxAlpha = _stage.StageManager.HighlightedNoteSpeed is { } hlSpeed && !Mathf.Approximately(Model.Speed, hlSpeed)
                 ? ((DeemoGameStageNoteController)this)._config.DownplayAlpha
                 : 1f;
             _noteColorAlpha = MathUtils.MapTo(_stageDeltaTime, appearAheadTime, noteFadeInEndTime, 0, maxAlpha);
@@ -247,11 +247,11 @@ namespace Deenote.Core.GameStage
 
         private void SetLinkLine()
         {
-            if (_state is NoteDisplayState.Fall && _stage.StageManager.IsShowLinkLines && NoteModel.NextLink is not null) {
+            if (_state is NoteDisplayState.Fall && _stage.StageManager.IsShowLinkLines && Model.NextLink is not null) {
                 var currentTime = _gamePlayManager.CurrentTime;
 
-                var to = NoteModel.NextLink;
-                var from = NoteModel;
+                var to = Model.NextLink;
+                var from = Model;
 
                 var (fromX, fromZ) = _stage.StageManager.ConvertCoordToWorld(from.PositionCoord - new NoteCoord(0f, currentTime), from.Speed, true);
                 var (toX, toZ) = _stage.StageManager.ConvertCoordToWorld(to.PositionCoord - new NoteCoord(0f, currentTime), to.Speed, true);
@@ -267,11 +267,11 @@ namespace Deenote.Core.GameStage
             float time;
             bool isHolding;
             if (_state is NoteDisplayState.Fall) {
-                time = NoteModel.GetActualDuration();
+                time = Model.ActualDuration;
                 isHolding = false;
             }
             else if (_state is NoteDisplayState.Holding) {
-                time = _stageDeltaTime + NoteModel.GetActualDuration();
+                time = _stageDeltaTime + Model.ActualDuration;
                 isHolding = true;
             }
             else {
@@ -279,7 +279,7 @@ namespace Deenote.Core.GameStage
                 isHolding = false;
             }
 
-            var scaleY = _stage.StageManager.ConvertCoordTimeToWorldScaleY(time, NoteModel.Speed, true);
+            var scaleY = _stage.StageManager.ConvertCoordTimeToWorldScaleY(time, Model.Speed, true);
             SetHoldScaleY(scaleY, isHolding);
         }
 
@@ -287,7 +287,7 @@ namespace Deenote.Core.GameStage
 
         private void SetNoteSpriteColor()
         {
-            SetNoteSpriteEditorStatus(NoteModel.IsSelected, NoteModel.IsCollided);
+            SetNoteSpriteEditorStatus(Model.IsSelected, Model.IsCollided);
         }
 
         protected abstract void SetNoteSpriteEditorStatus(bool selected, bool collided);
@@ -295,19 +295,19 @@ namespace Deenote.Core.GameStage
         private void SetAppearAheadTime0SuddenPlus(GameStageNoteController? previousStageNote)
         {
             if (previousStageNote is null) {
-                _appearAheadTime0SuddenPlus = _stage.StageManager.GetStageNoteActiveAheadTime(NoteModel.Speed, true);
+                _appearAheadTime0SuddenPlus = _stage.StageManager.GetStageNoteActiveAheadTime(Model.Speed, true);
                 return;
             }
 
             var prevNoteAppearAheadTime = previousStageNote._appearAheadTime0SuddenPlus;
-            var prevNoteAppearTime = previousStageNote.NoteModel.Time - prevNoteAppearAheadTime;
-            var noteAppearTime = _stage.StageManager.GetStageNoteActiveTime(NoteModel, true);
+            var prevNoteAppearTime = previousStageNote.Model.Time - prevNoteAppearAheadTime;
+            var noteAppearTime = _stage.StageManager.GetStageNoteActiveTime(Model, true);
             if (prevNoteAppearTime <= noteAppearTime) {
-                _appearAheadTime0SuddenPlus = _stage.StageManager.GetStageNoteActiveAheadTime(NoteModel.Speed, true);
+                _appearAheadTime0SuddenPlus = _stage.StageManager.GetStageNoteActiveAheadTime(Model.Speed, true);
                 return;
             }
 
-            _appearAheadTime0SuddenPlus = NoteModel.Time - prevNoteAppearTime;
+            _appearAheadTime0SuddenPlus = Model.Time - prevNoteAppearTime;
         }
 
         private void SetState()

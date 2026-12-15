@@ -32,7 +32,7 @@ namespace Deenote.Editing
             _notes.Replace(notes);
         }
 
-        public void SetClipBoard(ReadOnlySpan<NoteModel> notes, NoteCoord? baseCoord = null)
+        public void SetClipBoard(ReadOnlySpan<NoteEditorModel> notes, NoteCoord? baseCoord = null)
         {
             if (notes.IsEmpty) {
                 return;
@@ -43,10 +43,10 @@ namespace Deenote.Editing
             _notes.Clear();
             foreach (var note in notes) {
                 var prototype = _pool.Get();
-                prototype.FromDataNonLinkInfo(note, _baseCoord);
+                prototype.FromModelNonLinkInfo(note, _baseCoord);
                 _notes.Add(prototype);
             }
-            NoteLinkHelpers.CloneLinkInfos(notes, _notes.AsSpan());
+            NoteHelpers.CloneLinkInfos(notes, _notes.AsSpan());
         }
     }
 }
