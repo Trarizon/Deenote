@@ -32,6 +32,7 @@ namespace Deenote.EditorModels
         private void _Note_PropertyChanged(NoteEditorModel note, PropertyChangedEventArgs e)
         {
             // Tail handling
+            
             if (e.Match(nameof(note.ActualDuration))) {
                 if (note.ActualDuration > 0) {
                     var tail = note.Tail!;
@@ -52,6 +53,21 @@ namespace Deenote.EditorModels
                         }
                     }
                 }
+            }
+
+            // Time handling
+
+            bool stageSortRequired = false;
+            if (e.Match(nameof(note.Time))) {
+                _notes.Sort(ModelComparers.TimeUnique);
+                stageSortRequired = true;
+            }
+            if (e.Match(nameof(note.EndTime))) {
+                stageSortRequired = true;
+            }
+
+            if (stageSortRequired) {
+                _stageNotes.Sort(ModelComparers.TimeUnique);
             }
 
             // Batch

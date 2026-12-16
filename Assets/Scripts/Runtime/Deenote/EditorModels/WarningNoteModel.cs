@@ -1,13 +1,14 @@
 using Deenote.CoreB.Notification;
+using Deenote.Entities.Models;
 using System;
 using UnityEngine;
 
 namespace Deenote.EditorModels
 {
-    public sealed class WarningNoteModel : UniqueEditorModel, INotifyPropertyChanged<WarningNoteModel>,
-        IStageSelectable
+    public sealed class WarningNoteEditorModel : UniqueEditorModel, INotifyPropertyChanged<WarningNoteEditorModel>,
+        IStageSelectable, ITimeLocatable
     {
-        public event Action<WarningNoteModel, PropertyChangedEventArgs>? PropertyChanged;
+        public event Action<WarningNoteEditorModel, PropertyChangedEventArgs>? PropertyChanged;
 
         private readonly NoteEditorModel _backing;
 
@@ -23,7 +24,7 @@ namespace Deenote.EditorModels
             set => _backing.IsSelected = value;
         }
 
-        internal WarningNoteModel(NoteEditorModel backing)
+        internal WarningNoteEditorModel(NoteEditorModel backing)
         {
             Debug.Assert(backing.WarningType is Entities.WarningType.SpeedChange);
 
@@ -35,8 +36,19 @@ namespace Deenote.EditorModels
             };
         }
 
-        public WarningNoteModel(float time)
+        public WarningNoteEditorModel(float time)
             : this(new NoteEditorModel() { Time = time, Position = 4f, WarningType = Entities.WarningType.SpeedChange })
         { }
+
+        // TODO: 这个应该参数用NoteData直接从Json反序列化的值里读取，然后传NoteEditorModel，这样尽量保留原来的值
+        public static WarningNoteEditorModel FromData(SpeedChangeWarningModel data)
+        {
+            return new WarningNoteEditorModel(data.Time);
+        }
+
+        public SpeedChangeWarningModel ToData()
+        {
+            return new SpeedChangeWarningModel(Time);
+        }
     }
 }

@@ -1,7 +1,7 @@
+using Deenote.Core.Extensions;
 using Deenote.EditorModels;
 using Deenote.EditorModels.Comparisons;
 using Deenote.Entities.Comparisons;
-using Deenote.Entities.Models;
 using Deenote.Library.Collections;
 using UnityEngine;
 
@@ -93,7 +93,7 @@ namespace Deenote.GamePlay
             }
 
             var chart = Chart;
-            _nextScheduledNoteIndex = chart.StageNotes.AsSpan()
+            _nextScheduledNoteIndex = chart.StageNotes
                 .FindLowerBoundIndex(new NoteTimeComparable((float)chartTime));
             _nextScheduledBackgroundNoteIndex = chart.BackgroundSoundNotes.AsSpan()
                 .FindLowerBoundIndex(new NodeTimeComparable((float)chartTime));

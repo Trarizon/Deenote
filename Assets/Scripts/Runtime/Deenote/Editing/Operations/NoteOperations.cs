@@ -79,10 +79,10 @@ namespace Deenote.Editing.Operations
 
         // Sounds
 
-        public static EditNotesPropertyOperation<ImmutableArray<PianoSoundValueModel>> GetEditNotesSoundOperation(this ChartEditorModel chart, ImmutableArray<NoteEditorModel> notes, ImmutableArray<PianoSoundValueModel> value)
+        public static EditNotesPropertyOperation<ImmutableArray<PianoSoundValueModel>> GetEditNotesSoundsOperation(this ChartEditorModel chart, ImmutableArray<NoteEditorModel> notes, ImmutableArray<PianoSoundValueModel> value)
             => new EditNotesSoundsPropertyOperation(chart, notes, new(value));
 
-        public static EditNotesPropertyOperation<ImmutableArray<PianoSoundValueModel>> GetEditNotesSoundOperation(this ChartEditorModel chart, ImmutableArray<NoteEditorModel> notes, Func<ImmutableArray<PianoSoundValueModel>, ImmutableArray<PianoSoundValueModel>> valueSelector)
+        public static EditNotesPropertyOperation<ImmutableArray<PianoSoundValueModel>> GetEditNotesSoundsOperation(this ChartEditorModel chart, ImmutableArray<NoteEditorModel> notes, Func<ImmutableArray<PianoSoundValueModel>, ImmutableArray<PianoSoundValueModel>> valueSelector)
             => new EditNotesSoundsPropertyOperation(chart, notes, new(valueSelector));
 
 
@@ -94,16 +94,16 @@ namespace Deenote.Editing.Operations
 
         // Implementations
 
-        public abstract class EditNotesPropertyOperation<TProperty> : NotifiableChartOperation<ImmutableArray<NoteEditorModel>>
+        public abstract class EditNotesPropertyOperation<TNote, TProperty> : NotifiableChartOperation<ImmutableArray<TNote>>
         {
-            protected ImmutableArray<NoteEditorModel> Notes { get; }
+            protected ImmutableArray<TNote> Notes { get; }
             protected ImmutableArray<TProperty> OldValues { get; }
             private readonly Func<TProperty, TProperty>? _newValueSelector;
             private readonly TProperty? _newValue;
 
             private TProperty[]? _newValues;
 
-            protected EditNotesPropertyOperation(ChartEditorModel chart, ImmutableArray<NoteEditorModel> notes, Func<NoteEditorModel, TProperty> valueGetter,
+            protected EditNotesPropertyOperation(ChartEditorModel chart, ImmutableArray<TNote> notes, Func<TNote, TProperty> valueGetter,
                 ValueProvider<TProperty> newValueProvider) : base(chart)
             {
                 Notes = notes;
@@ -116,7 +116,7 @@ namespace Deenote.Editing.Operations
                 _newValue = newValueProvider.Value;
             }
 
-            protected override ImmutableArray<NoteEditorModel> Redo()
+            protected override ImmutableArray<TNote> Redo()
             {
                 bool firstTime = _newValues is null;
                 if (firstTime) {
@@ -147,13 +147,13 @@ namespace Deenote.Editing.Operations
                     }
 
                     PostRedo();
-                    OnDone();
+                    PostDo();
                 }
                 NoteHelpers.AssertValidChart(Chart);
                 return Notes;
             }
 
-            protected override ImmutableArray<NoteEditorModel> Undo()
+            protected override ImmutableArray<TNote> Undo()
             {
                 using (var batch = Chart.BeginBatch()) {
                     PreUndo();
@@ -171,7 +171,7 @@ namespace Deenote.Editing.Operations
                     }
 
                     PostUndo();
-                    OnDone();
+                    PostDo();
                 }
                 NoteHelpers.AssertValidChart(Chart);
                 return Notes;
@@ -186,7 +186,14 @@ namespace Deenote.Editing.Operations
             protected virtual void PostRedo() { }
             protected virtual void PreUndo() { }
             protected virtual void PostUndo() { }
-            protected virtual void OnDone() { }
+            protected virtual void PostDo() { }
+        }
+
+        public abstract class EditNotesPropertyOperation<TProperty> : EditNotesPropertyOperation<NoteEditorModel, TProperty>
+        {
+            protected EditNotesPropertyOperation(ChartEditorModel chart, ImmutableArray<NoteEditorModel> notes, Func<NoteEditorModel, TProperty> valueGetter,
+                ValueProvider<TProperty> newValueProvider) : base(chart, notes, valueGetter, newValueProvider)
+            { }
         }
 
         /// <summary>

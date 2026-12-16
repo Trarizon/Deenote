@@ -100,8 +100,10 @@ namespace Deenote.EditorModels
         /// <summary><see cref="Notes"/> and their tails (for hold notes)</summary>
         public ObservableList<IStageLocatable> StageNotes => _stageNotes;
 
+        private ObservableList<WarningNoteEditorModel> _warningNotes;
+        public ObservableList<WarningNoteEditorModel> WarningNotes => _warningNotes;
+
         public SortedList<SoundNoteModel> BackgroundSoundNotes => _model.BackgroundSoundNotes;
-        public SortedList<SpeedChangeWarningModel> SpeedChangeWarnings => _model.SpeedChangeWarnings;
         public SortedList<SpeedLineValueModel> SpeedLines => _model.SpeedLines;
 
         public int MaxCombo => _model.NoteCount;
@@ -124,8 +126,9 @@ namespace Deenote.EditorModels
                 }
             }
             _stageNotes.Sort(ModelComparers.TimeUnique);
-
             NoteHelpers.InitializeCollision(this);
+
+            _warningNotes = new(_model.SpeedChangeWarnings.Select(WarningNoteEditorModel.FromData));
 
             Initialize_Notes();
 

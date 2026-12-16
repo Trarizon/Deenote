@@ -5,12 +5,12 @@ namespace Deenote.EditorModels.Comparisons
 {
     public static class ModelComparers
     {
-        public static IComparer<IStageLocatable> TimeUnique => NoteTimeUniqueComparer<IStageLocatable>.Instance;
+        public static IComparer<ITimeLocatable> TimeUnique => NoteTimeUniqueComparer<ITimeLocatable>.Instance;
 
-        public static IComparer<IStageLocatable> NoteTime { get; } = new NoteTimeComparer<IStageLocatable>();
+        public static IComparer<ITimeLocatable> NoteTime { get; } = new NoteTimeComparer<ITimeLocatable>();
 
         private sealed class NoteTimeUniqueComparer<T> : IComparer<T>
-            where T : IUniqueEditorModel, IStageLocatable
+            where T : IUniqueEditorModel, ITimeLocatable
         {
             public static IComparer<T> Instance { get; } = new NoteTimeUniqueComparer<T>();
 
@@ -28,7 +28,7 @@ namespace Deenote.EditorModels.Comparisons
         }
 
         private sealed class NoteTimeComparer<T> : IComparer<T>
-            where T : IStageLocatable
+            where T : ITimeLocatable
         {
             public int Compare(T x, T y)
             {

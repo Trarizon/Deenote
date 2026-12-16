@@ -7,6 +7,7 @@ using Deenote.GameStage.UI;
 using Deenote.Project;
 using Deenote.Systems;
 using System;
+using System.Collections.Immutable;
 using UnityEngine;
 
 namespace Deenote.Inputting
@@ -51,6 +52,8 @@ namespace Deenote.Inputting
             RegisterNoteEditShortcuts();
             RegisterEditorSettingsShortcuts();
 
+            _shortcuts.Enable();
+
             _mouseInputHandler.Pressed += e =>
             {
                 if (e.LeftMouse) {
@@ -93,6 +96,7 @@ namespace Deenote.Inputting
             {
                 _placementCoordinator.Tick();
             };
+            App.Logger.LogTrace("InputInterpreter initialized");
         }
 
         private void SetCoordinatorEnabled()
@@ -201,8 +205,19 @@ namespace Deenote.Inputting
         private void RegisterNoteEditShortcuts()
         {
             var actions = _shortcuts.NoteEdit;
-            actions.SelectAllNotes.started += _ => { };
-            actions.RemoveSelectedNotes.started += _ => { };
+            actions.SelectAllNotes.started += _ =>
+            {
+                if (_projectManager.CurrentChart is null)
+                    return;
+                _editingManager.NotesSelector.Reselect(_projectManager.CurrentChart.Notes);
+            };
+            actions.RemoveSelectedNotes.started += _ =>
+            {
+                App.Logger.LogTrace("RemoveSelectedNotes");
+                if (_projectManager.CurrentChart is null)
+                    return;
+                _editingManager.ChartEditor.RemoveNotes(_projectManager.CurrentChart, _editingManager.NotesSelector.SelectedNotes.ToImmutableArray());
+            };
             actions.Copy.started += _ => _editingManager.NotesClipBoard.SetClipBoard(_editingManager.NotesSelector.SelectedNotes.AsSpan());
             actions.Cut.started += _ =>
             {
@@ -210,11 +225,11 @@ namespace Deenote.Inputting
                     return;
 
                 _editingManager.NotesClipBoard.SetClipBoard(_editingManager.NotesSelector.SelectedNotes.AsSpan());
-                _editingManager.ChartEditor.RemoveNotes(_projectManager.CurrentChart, _editingManager.NotesSelector.SelectedNotes.AsSpan());
+                _editingManager.ChartEditor.RemoveNotes(_projectManager.CurrentChart, _editingManager.NotesSelector.SelectedNotes.ToImmutableArray());
             };
             actions.Paste.started += _ => _placementCoordinator.PreparePaste();
-            actions.Redo.started += _ => { };
-            actions.Undo.started += _ => { };
+            actions.Redo.started += _ => _editingManager.OperationMemento.Redo();
+            actions.Undo.started += _ => _editingManager.OperationMemento.Undo();
             actions.TimeDec.started += _ => { };
             actions.TimeInc.started += _ => { };
             actions.TimeDecLarge.started += _ => { };

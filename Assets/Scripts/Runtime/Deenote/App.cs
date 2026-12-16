@@ -61,7 +61,8 @@ namespace Deenote
             var environment = new EnvironmentContext();
             Current._environment = environment;
 
-            Current._projectManager = new ProjectManager2();
+            var projMgr = new ProjectManager2();
+            Current._projectManager = projMgr;
             Current._gamePlayerManager = new GamePlayManager2(
                 gameMusicPlayer, pianoSoundSource, hitSoundSource,
                 Current._projectManager);
@@ -69,8 +70,8 @@ namespace Deenote
             var notesSelector = new ChartNotesSelector(Current._projectManager);
             var grids = new EditorGrids(() => Current._projectManager.CurrentProject);
             var operationMemento = new OperationMemento2();
-            var chartEditor = new ChartEditor(operationMemento, Current._projectManager, notesSelector);
-            var notesPlacer = new StageNotesPlacer2(Current._gamePlayerManager, chartEditor, grids);
+            var chartEditor = new ChartEditor(operationMemento, notesSelector);
+            var notesPlacer = new StageNotesPlacer2(projMgr, Current._gamePlayerManager, chartEditor, grids);
 
             Current._gameStageManager = new GameStageManager(
                 foreground,

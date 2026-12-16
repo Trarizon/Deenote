@@ -92,8 +92,8 @@ namespace Deenote.GameStage
         {
             Guard.IsNotNull(_project.CurrentChart);
 
-            var nodes = _project.CurrentChart.StageNotes.AsSpan();
-            if (_nextActiveNoteIndex >= nodes.Length)
+            var nodes = _project.CurrentChart.StageNotes;
+            if (_nextActiveNoteIndex >= nodes.Count)
                 return null;
 
             return nodes[_nextActiveNoteIndex];
@@ -110,7 +110,7 @@ namespace Deenote.GameStage
             ClearTrackNotes();
 
             var config = _stage.Config;
-            var noteNodes = chart.StageNotes.AsSpan();
+            var noteNodes = chart.StageNotes;
 
             // OPTIMIZE:
             // 两种思路，一种是这里用list，每次刷新时排序，
@@ -129,7 +129,7 @@ namespace Deenote.GameStage
 
             // Iterate nods before current stage
             // Should track if note tail is on stage
-            for (; index < noteNodes.Length; index++) {
+            for (; index < noteNodes.Count; index++) {
                 var note = noteNodes[index];
                 if (note.Time > deactivateNoteTime)
                     break;
@@ -139,7 +139,7 @@ namespace Deenote.GameStage
             _nextInactiveNoteIndex = index;
 
             // Iterate nodes in hit effect time
-            for (; index < noteNodes.Length; index++) {
+            for (; index < noteNodes.Count; index++) {
                 var note = noteNodes[index];
                 if (note.Time > currentTime)
                     break;
@@ -151,7 +151,7 @@ namespace Deenote.GameStage
 
             // Iterate nodes in falling time to find _nextActiveNoteIndex;
             // Notes may have different speed, so we do not track notes here
-            for (; index < noteNodes.Length; index++) {
+            for (; index < noteNodes.Count; index++) {
                 var node = noteNodes[index];
                 if (node is NoteEditorModel && _stage.GetNotePseudoTime(node, currentTime) > activateNoteTime)
                     break;

@@ -79,7 +79,7 @@ namespace Deenote.GameStage
                     });
                 }
             });
-            _projectManager.RegisterPropertyChanged((s, e) =>
+            _projectManager.RegisterPropertyChanged((s, e, t) =>
             {
                 if (e.Match(nameof(s.CurrentChart))) {
                     if (s.CurrentChart is not null)
@@ -87,6 +87,14 @@ namespace Deenote.GameStage
                     NotesManager.RefreshActiveNotes();
                     WarningNotesManager.RefreshActiveNotes();
                 }
+
+                (s.CurrentChart?.StageNotes).AsNestedRegisterCollectionChangedAndInvoke(nameof(s.CurrentChart), e, t, (s, e) =>
+                {
+                    if (e.IsReorder)
+                        return;
+                    App.Logger.LogTrace($"Note collection changed, refresh active notes");
+                    NotesManager.RefreshActiveNotes();
+                });
             });
 
             App.Current.UnscaledTick += e =>

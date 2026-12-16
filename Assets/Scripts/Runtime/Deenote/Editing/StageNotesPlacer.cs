@@ -8,6 +8,7 @@ using Deenote.EditorModels;
 using Deenote.Entities;
 using Deenote.Entities.Models;
 using Deenote.GamePlay;
+using Deenote.Project;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -49,6 +50,7 @@ namespace Deenote.Editing
 
         #endregion
 
+        private ProjectManager2 _projectManager;
         private GamePlayManager2 _gamePlayManager;
         private ChartEditor _chartEditor;
         private readonly EditorGrids _grids;
@@ -160,8 +162,9 @@ namespace Deenote.Editing
             }
         }
 
-        public StageNotesPlacer2(GamePlayManager2 gamePlayManager, ChartEditor chartEditor, EditorGrids grids)
+        public StageNotesPlacer2(ProjectManager2 projectManager, GamePlayManager2 gamePlayManager, ChartEditor chartEditor, EditorGrids grids)
         {
+            _projectManager = projectManager;
             _gamePlayManager = gamePlayManager;
             _chartEditor = chartEditor;
             _grids = grids;
@@ -254,7 +257,7 @@ namespace Deenote.Editing
                 var prototype = Prototypes[0];
                 var data = prototype.CreateAt(AnchorCoord);
                 ClampNote(data);
-                _chartEditor.AddNote(data);
+                _chartEditor.AddNote(_projectManager.CurrentChart!, data);
                 return;
             }
 
@@ -266,7 +269,7 @@ namespace Deenote.Editing
                 ClampNote(span[i]);
             }
             NoteHelpers.CloneLinkInfos(prototypes.AsSpan(), span);
-            _chartEditor.AddNotes(span);
+            _chartEditor.AddNotes(_projectManager.CurrentChart!, span);
         }
 
         public void MovingPlaceSingle(NoteCoord coord, Vector2 screenDelta)

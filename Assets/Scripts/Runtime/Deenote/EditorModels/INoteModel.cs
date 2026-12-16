@@ -5,9 +5,13 @@ namespace Deenote.EditorModels
         bool IsSelected { get; set; }
     }
 
-    public interface IStageLocatable : IUniqueEditorModel
+    public interface ITimeLocatable : IUniqueEditorModel
     {
         float Time { get; }
+    }
+
+    public interface IStageLocatable : ITimeLocatable
+    {
         float Position { get; }
         float Speed { get; }
 

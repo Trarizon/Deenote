@@ -1,6 +1,8 @@
+using Deenote.Core.Extensions;
 using Deenote.CoreB.Notification;
 using Deenote.CoreB.Unity;
 using Deenote.EditorModels;
+using Deenote.EditorModels.Comparisons;
 using Deenote.Entities;
 using Deenote.Entities.Models;
 using Deenote.GameStage;
@@ -176,8 +178,8 @@ namespace Deenote.GamePlay.UI
                 return;
             }
 
-            var warnings = chart.SpeedChangeWarnings.AsSpan();
-            int warningIndex = FindPreviousWarningIndex(warnings, currentTime);
+            var warnings = chart.WarningNotes;
+            int warningIndex = warnings.FindUpperBoundIndex(new NoteTimeComparable(currentTime)) - 1;
             float duration = _args.SpeedChangeWarningPulseDuration;
             if (warningIndex < 0 || duration <= 0f) {
                 SetSpeedChangeWarningImagesActive(false);
@@ -223,23 +225,6 @@ namespace Deenote.GamePlay.UI
                     if (image is not null && image.gameObject.activeSelf != active)
                         image.gameObject.SetActive(active);
                 }
-            }
-
-            static int FindPreviousWarningIndex(ReadOnlySpan<SpeedChangeWarningModel> warnings, float time)
-            {
-                int left = 0, right = warnings.Length - 1;
-                int result = -1;
-                while (left <= right) {
-                    int mid = (left + right) >> 1;
-                    if (warnings[mid].Time <= time) {
-                        result = mid;
-                        left = mid + 1;
-                    }
-                    else {
-                        right = mid - 1;
-                    }
-                }
-                return result;
             }
         }
 

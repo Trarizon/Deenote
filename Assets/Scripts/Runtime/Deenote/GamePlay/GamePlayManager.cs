@@ -24,7 +24,7 @@ namespace Deenote.GamePlay
         {
             get => _musicPlayer.Time;
             set {
-                value= Mathf.Clamp(value, 0, GamePlayLength);
+                value = Mathf.Clamp(value, 0, GamePlayLength);
                 _musicPlayer.Time = value;
             }
         }
@@ -107,6 +107,15 @@ namespace Deenote.GamePlay
                     _musicPlayer.Stop();
                     _musicPlayer.Time = 0f;
                 }
+                (s.CurrentChart?.StageNotes).AsNestedRegisterCollectionChangedAndInvoke(nameof(s.CurrentChart), e, t, (s, e) =>
+                {
+                    if (e.IsReorder)
+                        return;
+
+                    App.Logger.LogTrace($"Notes collection changed, update sounds.");
+                    _noteSoundsPlayer.CancelScheduledAudio();
+                    _noteSoundsPlayer.ResetScheduledAudio(_musicPlayer.PreciseTime, _musicPlayer.Transport.Epoch);
+                });
                 s.CurrentProject2.AsNestedRegisterPropertyChangedAndInvoke(nameof(s.CurrentProject2), e, t, (s, e, t) =>
                 {
                     if (s is null) {
@@ -156,6 +165,7 @@ namespace Deenote.GamePlay
             CurrentAudioClip = clip;
         }
 
+        [Obsolete]
         public void ForEditorUpdateAudio(bool noteCollectionChangedOrNoteTimeRelatedPropertyChanged, bool notesVisualDataChanged)
         {
             if (noteCollectionChangedOrNoteTimeRelatedPropertyChanged) {

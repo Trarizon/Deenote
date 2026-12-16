@@ -10,7 +10,7 @@ using UnityEngine;
 
 namespace Deenote.EditorModels
 {
-    public class ProjectEditorModel : INotifyPropertyChanged<ProjectEditorModel?>
+    public class ProjectEditorModel : INotifyPropertyChanged<ProjectEditorModel>
     {
         internal ProjectModel _model;
         public event Action<ProjectEditorModel, PropertyChangedEventArgs>? PropertyChanged;

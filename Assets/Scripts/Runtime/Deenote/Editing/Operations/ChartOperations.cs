@@ -1,5 +1,6 @@
 using Deenote.Editing.Operations.Components;
 using Deenote.EditorModels;
+using Deenote.Entities.Models;
 using System;
 using System.Collections.Immutable;
 using System.Runtime.InteropServices;
@@ -57,24 +58,23 @@ namespace Deenote.Editing.Operations
             private readonly NoteEditorModel[] _notes;
             private readonly IOperation _unlinkOperation;
 
-            public RemoveNotesOperation(ChartEditorModel chart, ImmutableArray<NoteEditorModel> args)
+            public RemoveNotesOperation(ChartEditorModel chart, ImmutableArray<NoteEditorModel> notes)
                 : base(chart)
             {
-                // TODO: unlink operation
-                _unlinkOperation = new NopOperation();
-                _notes = ImmutableCollectionsMarshal.AsArray(args) ?? Array.Empty<NoteEditorModel>();
+                _unlinkOperation = chart.GetEditNotesKindOperation(notes, NoteModel.NoteKind.Click);
+                _notes = ImmutableCollectionsMarshal.AsArray(notes) ?? Array.Empty<NoteEditorModel>();
             }
 
             protected override ImmutableArray<NoteEditorModel> Redo()
             {
                 App.Logger.LogInfo("RemoveNotesOperation Redo");
 
-                _unlinkOperation?.Redo();
+                _unlinkOperation.Redo();
                 foreach (var note in _notes)
                     Chart.RemoveNoteEditorModel(note);
 
                 NoteHelpers.AssertValidChart(Chart);
-                
+
                 return ImmutableArray<NoteEditorModel>.Empty;
             }
 
@@ -82,12 +82,12 @@ namespace Deenote.Editing.Operations
             {
                 App.Logger.LogInfo("RemoveNotesOperation Undo");
 
-                _unlinkOperation?.Undo();
+                _unlinkOperation.Undo();
                 foreach (var note in _notes)
                     Chart.AddNoteEditorModel(note);
 
                 NoteHelpers.AssertValidChart(Chart);
-                
+
                 return ImmutableArray<NoteEditorModel>.Empty;
             }
         }

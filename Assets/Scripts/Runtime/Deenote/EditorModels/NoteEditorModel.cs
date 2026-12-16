@@ -154,12 +154,15 @@ namespace Deenote.EditorModels
             }
         }
 
+        private const float MinSize = 0.01f;
+
         private float _size_bf;
         [ShowInInspector]
         public float Size
         {
             get => _size_bf;
             set {
+                value = Mathf.Max(value, MinSize);
                 if (_size_bf != value) {
                     _size_bf = value;
                     PropertyChanged?.Invoke(this, new(nameof(Size)));

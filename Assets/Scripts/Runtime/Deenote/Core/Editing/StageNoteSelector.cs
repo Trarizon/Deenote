@@ -380,7 +380,7 @@ namespace Deenote.Core.Editing
             bool isClick = (_dragStartCoord == _dragEndCoord) || (_inDragRangeNotes.Count == 0 && _inDragRangeWarnings.Count == 0);
             if (isClick) {
                 if (_stageManager.TryRaycastPerspectiveViewportPointToWarningNote(viewportPoint, out var warningController)) {
-                    ReselectWarning(warningController.Model);
+                    ReselectWarning(warningController.Model.ToData());
                 }
                 else if (_stageManager.TryRaycastPerspectiveViewportPointToNote(viewportPoint, out var noteController)) {
                     var note = noteController.NoteModel;

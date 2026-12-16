@@ -4,6 +4,7 @@ using Deenote.EditorModels;
 using Deenote.Entities.Models;
 using Deenote.Project;
 using System;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
 
 namespace Deenote.Editing
@@ -11,10 +12,10 @@ namespace Deenote.Editing
     public class ChartNotesSelector
     {
         private readonly ObservableList<NoteEditorModel> _selectedNotes = new();
-        private readonly ObservableList<SpeedChangeWarningModel> _selectedWarningNotes = new();
+        private readonly ObservableList<WarningNoteEditorModel> _selectedWarningNotes = new();
 
         public ObservableList<NoteEditorModel> SelectedNotes => _selectedNotes;
-        public ObservableList<SpeedChangeWarningModel> SelectedWarningNotes => _selectedWarningNotes;
+        public ObservableList<WarningNoteEditorModel> SelectedWarningNotes => _selectedWarningNotes;
 
         public ChartNotesSelector(ProjectManager2 projectManager)
         {
@@ -52,15 +53,21 @@ namespace Deenote.Editing
             _selectedWarningNotes.Clear();
         }
 
-        public void Reselect(ReadOnlySpan<NoteEditorModel> notes, ReadOnlySpan<SpeedChangeWarningModel> warningNotes)
+        public void Reselect(ReadOnlySpan<NoteEditorModel> notes, ReadOnlySpan<WarningNoteEditorModel> warningNotes)
         {
             SelectedNotes.Replace(notes);
             SelectedWarningNotes.Replace(warningNotes);
         }
 
-        public void Reselect(ReadOnlySpan<NoteEditorModel> notes) => Reselect(notes, ReadOnlySpan<SpeedChangeWarningModel>.Empty);
+        public void Reselect(IEnumerable<NoteEditorModel> notes)
+        {
+            SelectedNotes.Replace(notes);
+            SelectedWarningNotes.Clear();
+        }
+
+        public void Reselect(ReadOnlySpan<NoteEditorModel> notes) => Reselect(notes, ReadOnlySpan<WarningNoteEditorModel>.Empty);
         public void Reselect(NoteEditorModel note) => Reselect(MemoryMarshal.CreateReadOnlySpan(ref note, 1));
-        public void Reselect(ReadOnlySpan<SpeedChangeWarningModel> notes) => Reselect(ReadOnlySpan<NoteEditorModel>.Empty, notes);
-        public void Reselect(SpeedChangeWarningModel note) => Reselect(MemoryMarshal.CreateReadOnlySpan(ref note, 1));
+        public void Reselect(ReadOnlySpan<WarningNoteEditorModel> notes) => Reselect(ReadOnlySpan<NoteEditorModel>.Empty, notes);
+        public void Reselect(WarningNoteEditorModel note) => Reselect(MemoryMarshal.CreateReadOnlySpan(ref note, 1));
     }
 }

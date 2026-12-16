@@ -61,7 +61,7 @@ namespace Deenote.Editing
         private NoteCoord _startCoord;
         private NoteCoord _endCoord;
         private readonly HashSet<NoteEditorModel> _inDragRangeNotes = new();
-        private readonly HashSet<SpeedChangeWarningModel> _inDragRangeWarnings = new();
+        private readonly HashSet<WarningNoteEditorModel> _inDragRangeWarnings = new();
 
         public bool IsDragSelecting => _state is DraggingState.Dragging;
 
@@ -186,10 +186,10 @@ namespace Deenote.Editing
             notesRemove.Clear();
             notesSelect.Clear();
 
-            using var pw_add = ListPool<SpeedChangeWarningModel>.Get(out var warningsSelect);
-            using var pw_rmv = ListPool<SpeedChangeWarningModel>.Get(out var warningsRemove);
+            using var pw_add = ListPool<WarningNoteEditorModel>.Get(out var warningsSelect);
+            using var pw_rmv = ListPool<WarningNoteEditorModel>.Get(out var warningsRemove);
 
-            foreach (var note in _projectManager.CurrentChart.SpeedChangeWarnings) {
+            foreach (var note in _projectManager.CurrentChart.WarningNotes) {
                 bool inRange = _stageManager.WarningNoteVisibility.IsShowNote() && IsWarningInSelectionRange(note);
 
                 if (_inDragRangeWarnings.Contains(note)) {
@@ -214,7 +214,7 @@ namespace Deenote.Editing
 
             _selector.SelectedWarningNotes.RemoveAll(warningsRemove, static (ws, w) => ws.Contains(w));
             _selector.SelectedWarningNotes.AddRange(warningsSelect);
-            _selector.SelectedWarningNotes.Sort(NodeTimeComparer.Instance);
+            _selector.SelectedWarningNotes.Sort(ModelComparers.TimeUnique);
             warningsRemove.Clear();
             warningsSelect.Clear();
 
@@ -223,7 +223,7 @@ namespace Deenote.Editing
             bool IsNoteInSelectionRange(NoteEditorModel note)
                 => IsInSelectionRange(note.Position, note.Size, note.Time, note.Speed);
 
-            bool IsWarningInSelectionRange(SpeedChangeWarningModel warning)
+            bool IsWarningInSelectionRange(WarningNoteEditorModel warning)
                 => IsInSelectionRange(GameStageSpeedChangeWarningNoteController.SpritePosition, 1f, warning.Time, _stageManager.PlacementNoteSpeed);
 
             bool IsInSelectionRange(float pos, float size, float time, float speed)

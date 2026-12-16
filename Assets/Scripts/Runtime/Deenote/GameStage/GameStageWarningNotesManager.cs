@@ -1,17 +1,13 @@
 #nullable enable
 
-using Deenote.Core.GamePlay;
-using Deenote.Core.GameStage;
+using Deenote.Core.Extensions;
 using Deenote.CoreB;
-using Deenote.Entities.Comparisons;
-using Deenote.Entities.Models;
+using Deenote.EditorModels;
+using Deenote.EditorModels.Comparisons;
 using Deenote.GamePlay;
-using Deenote.GameStage.Models;
-using Deenote.Library.Collections.Generic;
 using Deenote.Project;
 using System;
 using System.Collections.Generic;
-using UnityEngine.Pool;
 
 namespace Deenote.GameStage
 {
@@ -25,7 +21,7 @@ namespace Deenote.GameStage
         private readonly GameStageManager _stage;
         private readonly GamePlayManager2 _gamePlay;
         private readonly ProjectManager2 _project;
-        private readonly List<SpeedChangeWarningModel> _trackingWarnings = new();
+        private readonly List<WarningNoteEditorModel> _trackingWarnings = new();
 
         internal GameStageWarningNotesManager(GameStageManager stage, GamePlayManager2 gamePlay, ProjectManager2 project)
         {
@@ -36,7 +32,7 @@ namespace Deenote.GameStage
 
         public event Action<GameStageWarningNotesManager, ActiveNotesChangedEventArgs>? ActiveNotesChanged;
 
-        internal ReadOnlySpan<SpeedChangeWarningModel> ActiveNotes => _trackingWarnings.AsSpan();
+        internal ReadOnlySpan<WarningNoteEditorModel> ActiveNotes => _trackingWarnings.AsSpan();
 
         private void RefreshActiveVisibleNotes(float currentTime)
         {
@@ -47,11 +43,12 @@ namespace Deenote.GameStage
             _trackingWarnings.Clear();
 
             var activateTime = currentTime + _stage.GetNoteActiveAheadTime(_stage.PlacementNoteSpeed);
-            var warnings = chart.SpeedChangeWarnings;
+            var warnings = chart.WarningNotes;
 
-            var idx = warnings.AsSpan().FindLowerBoundIndex(new WarningNoteTimeComparable(currentTime));
+            var idx = warnings.FindLowerBoundIndex(new NoteTimeComparable(currentTime));
 
-            foreach (var warning in warnings.AsSpan(idx..)) {
+            for (; idx < warnings.Count; idx++) {
+                var warning = warnings[idx];
                 if (warning.Time > activateTime)
                     break;
 
@@ -73,10 +70,10 @@ namespace Deenote.GameStage
 
         public readonly struct ActiveNotesChangedEventArgs
         {
-            private readonly List<SpeedChangeWarningModel> _notes;
-            public ReadOnlySpan<SpeedChangeWarningModel> ActiveNotes => _notes.AsSpan();
+            private readonly List<WarningNoteEditorModel> _notes;
+            public ReadOnlySpan<WarningNoteEditorModel> ActiveNotes => _notes.AsSpan();
 
-            internal ActiveNotesChangedEventArgs(List<SpeedChangeWarningModel> activeNotes)
+            internal ActiveNotesChangedEventArgs(List<WarningNoteEditorModel> activeNotes)
             {
                 _notes = activeNotes;
             }

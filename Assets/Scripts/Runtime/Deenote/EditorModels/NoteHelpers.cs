@@ -12,6 +12,7 @@ namespace Deenote.EditorModels
         {
             Asserts.InOrder(chart.Notes, ModelComparers.TimeUnique);
             Asserts.InOrder(chart.StageNotes, ModelComparers.TimeUnique);
+            Asserts.InOrder(chart.WarningNotes, ModelComparers.TimeUnique);
 
             var list = chart.Notes
                 .SelectMany(x => x.IsHold ? new IStageLocatable[] { x, x.Tail } : new IStageLocatable[] { x })

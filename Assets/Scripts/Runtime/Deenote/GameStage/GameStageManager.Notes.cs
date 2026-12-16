@@ -70,7 +70,7 @@ namespace Deenote.GameStage
             }
         }
 
-        private void RefreshStageVisibleWarningNotes(ReadOnlySpan<SpeedChangeWarningModel> notes)
+        private void RefreshStageVisibleWarningNotes(ReadOnlySpan<WarningNoteEditorModel> notes)
         {
             // App.Logger.LogDebug($"RefreshStageVisibleWarningNotes: {notes.Length}");
             if (NoteFactory is null) {
@@ -87,7 +87,7 @@ namespace Deenote.GameStage
                 _activeWarningNotes.Add(controller);
             }
 
-            Asserts.InOrder(notes, NodeTimeComparer.Instance);
+            Asserts.InOrder(notes, ModelComparers.TimeUnique);
         }
 
         private void RefreshStageNoteIndicators(ReadOnlySpan<NotePrototypeModel> notes)
@@ -109,6 +109,7 @@ namespace Deenote.GameStage
             Asserts.InOrder(notes, NodeTimeComparer.Instance);
         }
 
+        [Obsolete]
         public void ForEditorUpdateNotes(bool noteCollectionChangedOrNoteTimeRelatedPropertyChanged, bool notesVisualDataChanged)
         {
             switch (noteCollectionChangedOrNoteTimeRelatedPropertyChanged, notesVisualDataChanged) {

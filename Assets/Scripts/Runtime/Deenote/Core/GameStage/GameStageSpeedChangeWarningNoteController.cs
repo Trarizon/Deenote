@@ -2,6 +2,7 @@
 
 using Deenote.Core.GamePlay;
 using Deenote.CoreB.Unity;
+using Deenote.EditorModels;
 using Deenote.Entities.Models;
 using Deenote.GamePlay;
 using Deenote.GameStage;
@@ -31,7 +32,7 @@ namespace Deenote.Core.GameStage
         private float _stageDeltaTime;
         private bool _isActive;
 
-        public SpeedChangeWarningModel Model { get; private set; } = default!;
+        public WarningNoteEditorModel Model { get; private set; } = default!;
 
         /// <summary>
         /// Time before the warning is hit at which the warning starts to appear.
@@ -51,7 +52,7 @@ namespace Deenote.Core.GameStage
             _gamePlayManager = App.GamePlayManager;
         }
 
-        internal void Initialize(SpeedChangeWarningModel model)
+        internal void Initialize(WarningNoteEditorModel model)
         {
             Model = model;
             RefreshVisual();
