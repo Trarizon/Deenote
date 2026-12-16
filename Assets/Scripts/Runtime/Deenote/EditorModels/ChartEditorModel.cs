@@ -126,6 +126,10 @@ namespace Deenote.EditorModels
             _stageNotes.Sort(ModelComparers.TimeUnique);
 
             NoteHelpers.InitializeCollision(this);
+
+            Initialize_Notes();
+
+            NoteHelpers.AssertValidChart(this);
         }
 
         public ChartModel ToModel() => _model;

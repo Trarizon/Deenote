@@ -56,6 +56,8 @@ namespace Deenote.EditorModels
         private NoteTailModel? _tail;
         internal NoteTailModel? Tail => IsHold ? _tail ??= new(this) : null;
 
+        internal NoteTailModel? GetBackingTailModel() => _tail;
+
         #region properties
 
         private float _position_bf;

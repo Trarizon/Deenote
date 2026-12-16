@@ -33,6 +33,9 @@ namespace Deenote.Editing.Operations
 
                 foreach (var note in _notes)
                     Chart.AddNoteEditorModel(note);
+
+                NoteHelpers.AssertValidChart(Chart);
+
                 return ImmutableArray<NoteEditorModel>.Empty;
             }
 
@@ -42,6 +45,9 @@ namespace Deenote.Editing.Operations
 
                 foreach (var note in _notes)
                     Chart.RemoveNoteEditorModel(note);
+
+                NoteHelpers.AssertValidChart(Chart);
+
                 return ImmutableArray<NoteEditorModel>.Empty;
             }
         }
@@ -66,6 +72,9 @@ namespace Deenote.Editing.Operations
                 _unlinkOperation?.Redo();
                 foreach (var note in _notes)
                     Chart.RemoveNoteEditorModel(note);
+
+                NoteHelpers.AssertValidChart(Chart);
+                
                 return ImmutableArray<NoteEditorModel>.Empty;
             }
 
@@ -76,6 +85,9 @@ namespace Deenote.Editing.Operations
                 _unlinkOperation?.Undo();
                 foreach (var note in _notes)
                     Chart.AddNoteEditorModel(note);
+
+                NoteHelpers.AssertValidChart(Chart);
+                
                 return ImmutableArray<NoteEditorModel>.Empty;
             }
         }

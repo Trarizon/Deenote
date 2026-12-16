@@ -20,6 +20,14 @@ namespace Deenote.CoreB.Notification
 
         public bool MatchAny(string propertyName0, string propertyName1)
             => string.IsNullOrEmpty(PropertyName) || PropertyName == propertyName0 || PropertyName == propertyName1;
+
+        public static bool operator ==(PropertyChangedEventArgs a, PropertyChangedEventArgs b)
+            => a.PropertyName == b.PropertyName;
+        public static bool operator !=(PropertyChangedEventArgs a, PropertyChangedEventArgs b)
+            => a.PropertyName != b.PropertyName;
+        public bool Equals(PropertyChangedEventArgs other) => other.PropertyName == PropertyName;
+        public override bool Equals(object obj) => obj is PropertyChangedEventArgs e && e.PropertyName == PropertyName;
+        public override int GetHashCode() => PropertyName?.GetHashCode() ?? 0;
     }
 
     public readonly struct PropertyChangedRegistration<T> : INotificationRegistration where T : INotifyPropertyChanged<T>

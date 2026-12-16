@@ -299,7 +299,7 @@ namespace Deenote.CoreB.Notification.Collections
             }
         }
 
-        public void InsertRange(int index,T[] array) => InsertRange(index, array.AsSpan());
+        public void InsertRange(int index, T[] array) => InsertRange(index, array.AsSpan());
 
         public void RemoveAt(int index)
         {
@@ -713,6 +713,9 @@ namespace Deenote.CoreB.Notification.Collections
             }
         }
 
+        public void Move(int from, int to)
+            => Move(from, to, 1);
+
         public void Move(int from, int to, int length)
         {
             if (from < 0 || to < 0 || length < 0 || (uint)from + (uint)length > (uint)Count || (uint)to + (uint)length > (uint)Count)
@@ -876,6 +879,26 @@ namespace Deenote.CoreB.Notification.Collections
                 return sep;
             else {
                 var s = Array.BinarySearch(_array, skipped, _count - skipped, item, comparer);
+                if (s < 0)
+                    return s + _skipLength;
+                else
+                    return s - _skipLength;
+            }
+        }
+
+        public int BinarySearch<TItem>(TItem item) where TItem : IComparable<T>
+        {
+            if (_skipLength == 0)
+                return _array.AsSpan(0, _count).BinarySearch(item);
+
+            var skipped = _skip + _skipLength;
+            var sep = item.CompareTo(_array[skipped]);
+            if (sep < 0)
+                return _array.AsSpan(0, _skip).BinarySearch(item);
+            else if (sep == 0)
+                return sep;
+            else {
+                var s = _array.AsSpan(skipped, _count - skipped).BinarySearch(item);
                 if (s < 0)
                     return s + _skipLength;
                 else

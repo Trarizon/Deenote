@@ -15,6 +15,15 @@ namespace Deenote.EditorModels
             list.Insert(index, item);
         }
 
+        private static void MoveWithOrder<T, TComparable>(ObservableList<T> list, int index, TComparable target)
+            where TComparable : IComparable<T>
+        {
+            var targetIndex = list.BinarySearch(target);
+            if (targetIndex < 0)
+                targetIndex = ~targetIndex;
+            list.Move(index, targetIndex);
+        }
+
         private static bool RemoveWithOrder<T>(ObservableList<T> list, T item, IComparer<T> comparer)
         {
             var index = list.BinarySearch(item, comparer);

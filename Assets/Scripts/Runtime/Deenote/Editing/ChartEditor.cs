@@ -9,7 +9,7 @@ using System.Collections.Immutable;
 
 namespace Deenote.Editing
 {
-    public sealed class ChartEditor
+    public sealed partial class ChartEditor
     {
         private OperationMemento2 _operations;
         private ProjectManager2 _projectManager;
