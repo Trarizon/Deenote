@@ -341,7 +341,7 @@ namespace Deenote.EditorModels
 
         public NoteModel ToData()
         {
-            return new NoteModel {
+            var note = new NoteModel {
                 Position = Position,
                 Time = RawTime,
                 Shift = Shift,
@@ -353,6 +353,30 @@ namespace Deenote.EditorModels
                 WarningType = WarningType,
                 Vibrate = Vibrate,
             };
+            note.Sounds.AddRange(Sounds.AsSpan());
+            return note;
+        }
+
+        public NoteEditorModel Clone()
+        {
+            var note = new NoteEditorModel();
+            CloneTo(note);
+            return note;
+        }
+
+        public void CloneTo(NoteEditorModel other)
+        {
+            other.Position = Position;
+            other.RawTime = RawTime;
+            other.Shift = Shift;
+            other.Size = Size;
+            other.Duration = Duration;
+            other.Kind = Kind;
+            other.Speed = Speed;
+            other.EventId = EventId;
+            other.WarningType = WarningType;
+            other.Vibrate = Vibrate;
+            other.Sounds.Replace(Sounds);
         }
     }
 }

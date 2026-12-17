@@ -1,12 +1,8 @@
-using CommunityToolkit.HighPerformance.Buffers;
-using Deenote.Core;
 using Deenote.Editing.Operations;
+using Deenote.Editing.Operations.Components;
 using Deenote.EditorModels;
-using Deenote.EditorModels.Comparisons;
 using Deenote.Entities;
 using Deenote.Entities.Models;
-using Deenote.Entities.Operations;
-using Deenote.Project;
 using System;
 using System.Collections.Immutable;
 
@@ -25,9 +21,11 @@ namespace Deenote.Editing
             _notesSelector = notesSelector;
         }
 
+        #region Add / Remove
+
         public void AddNote(ChartEditorModel chart, NoteEditorModel note)
         {
-            var op = chart.GetAddNoteOperation(note)
+            var op = chart.GetAddNotesOperation(ImmutableArray.Create(note))
                 .OnRedone(note =>
                 {
                     _notesSelector.ClearSelection();
@@ -57,20 +55,20 @@ namespace Deenote.Editing
             _operations.Do(op);
         }
 
-        public void RemoveNote(ChartEditorModel chart, NoteEditorModel note) => RemoveNotes(chart, ImmutableArray.Create(note));
+        public void RemoveNote(ChartEditorModel chart, NoteEditorModel note) => RemoveNotes(chart, ImmutableArray.Create(note), ImmutableArray<WarningNoteEditorModel>.Empty);
 
-        public void RemoveNotes(ChartEditorModel chart, ImmutableArray<NoteEditorModel> notes)
+        public void RemoveNotes(ChartEditorModel chart, ImmutableArray<NoteEditorModel> notes, ImmutableArray<WarningNoteEditorModel> warningNotes)
         {
             if (notes.IsEmpty)
                 return;
 
-            var op = GetRemoveNotesOperation(chart, notes);
+            var op = GetRemoveNotesOperation(chart, notes, warningNotes);
             _operations.Do(op);
         }
 
-        public IUndoableOperation GetRemoveNotesOperation(ChartEditorModel chart, ImmutableArray<NoteEditorModel> notes)
+        public IOperation GetRemoveNotesOperation(ChartEditorModel chart, ImmutableArray<NoteEditorModel> notes, ImmutableArray<WarningNoteEditorModel> warningNotes)
         {
-            return chart.GetRemoveNotesOperation(notes)
+            return chart.GetRemoveNotesOperation(notes, warningNotes)
                 .OnRedone(notes =>
                 {
                     _notesSelector.ClearSelection();
@@ -80,6 +78,8 @@ namespace Deenote.Editing
                     _notesSelector.SelectedNotes.AddRange(notes.AsSpan());
                 });
         }
+
+        #endregion
 
         #region NoteProperty
 
@@ -309,10 +309,28 @@ namespace Deenote.Editing
         }
 
         #endregion
-    
+
         #region MoreOperations
 
+        public void CreateHoldBetween(ChartEditorModel chart, NoteEditorModel head, NoteEditorModel tail)
+        {
+            if (tail.Time == head.Time)
+                return;
 
+            if (tail.Time < head.Time)
+                (head, tail) = (tail, head);
+
+            var duration = tail.Time - head.Time;
+            var rmv = GetRemoveNotesOperation(chart, ImmutableArray.Create(tail), ImmutableArray<WarningNoteEditorModel>.Empty);
+            var dur = chart.GetEditNotesDurationOperation(ImmutableArray.Create(head), duration);
+            _operations.Do(Operation.Combine(rmv, dur));
+        }
+
+        [Obsolete("Builtin for chart concatenation, this may be changed removed in the future")]
+        public void ConcatNotes(ChartEditorModel chart, ChartEditorModel other, float offset, float multiplier)
+        {
+
+        }
 
         #endregion
     }

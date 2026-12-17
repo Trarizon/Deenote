@@ -21,6 +21,9 @@ namespace Deenote.CoreB.Notification
         public bool MatchAny(string propertyName0, string propertyName1)
             => string.IsNullOrEmpty(PropertyName) || PropertyName == propertyName0 || PropertyName == propertyName1;
 
+        public bool MatchAny(string propertyName0, string propertyName1, string propertyName2)
+            => string.IsNullOrEmpty(PropertyName) || PropertyName == propertyName0 || PropertyName == propertyName1 || PropertyName == propertyName2;
+
         public static bool operator ==(PropertyChangedEventArgs a, PropertyChangedEventArgs b)
             => a.PropertyName == b.PropertyName;
         public static bool operator !=(PropertyChangedEventArgs a, PropertyChangedEventArgs b)

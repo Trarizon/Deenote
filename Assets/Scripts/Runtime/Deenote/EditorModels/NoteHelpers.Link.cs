@@ -2,6 +2,7 @@ using CommunityToolkit.Diagnostics;
 using Deenote.Core;
 using Deenote.EditorModels.Comparisons;
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Pool;
 
@@ -251,6 +252,47 @@ namespace Deenote.EditorModels
             }
 
             for (int i = 0; i < source.Length; i++) {
+                var from = source[i];
+                var to = target[i];
+
+                if (slideLookup.ContainsKey(from)) {
+                    var prevLink = from.PrevLink;
+                    TTarget? copiedPrev = default;
+
+                    // Find the nearest previous link in 'source'
+                    while (prevLink is not null && !slideLookup.TryGetValue(prevLink, out copiedPrev)) {
+                        prevLink = prevLink.PrevLink;
+                    }
+
+                    if (prevLink is not null) {
+                        Asserts.NotNull(copiedPrev);
+                        Marshal.Link(copiedPrev, to);
+                    }
+                }
+            }
+        }
+
+        public static void CloneLinkInfos<TSource, TTarget>(IReadOnlyList<TSource> source, IReadOnlyList<TTarget> target)
+            where TSource : class, INoteLink
+            where TTarget : class, INoteLinkMutable<TTarget>
+        {
+            Guard.HasSizeEqualTo(source, target.Count);
+
+            foreach (var note in target) {
+                Marshal.UnlinkNext(note);
+                Marshal.UnlinkPrev(note);
+            }
+
+            // <next, prev>
+            using var dp = DictionaryPool<INoteLink, TTarget>.Get(out var slideLookup);
+
+            for (int i = 0; i < source.Count; i++) {
+                var link = source[i];
+                if (link.PrevLink is not null || link.NextLink is not null)
+                    slideLookup.Add(link, target[i]);
+            }
+
+            for (int i = 0; i < source.Count; i++) {
                 var from = source[i];
                 var to = target[i];
 

@@ -18,7 +18,7 @@ namespace Deenote.EditorModels
         {
             _notesPropertyChanged = _Note_PropertyChanged;
 
-            _notes.RegisterCollectionChanged((s, e) =>
+            _notes.RegisterCollectionChangedAndInvoke((s, e) =>
             {
                 foreach (var n in e.AddedItems) {
                     n.PropertyChanged += _notesPropertyChanged;

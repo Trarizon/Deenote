@@ -8,7 +8,12 @@ using System.Collections.Generic;
 
 namespace Deenote.EditorModels
 {
-    public sealed class NotePrototypeModel : INotifyPropertyChanged<NotePrototypeModel>,
+    interface INoteProtoTypeModel<TEditorModel>
+    {
+        TEditorModel CreateAt(NoteCoord coord);
+    }
+
+    public sealed class NotePrototypeModel : INoteProtoTypeModel<NoteEditorModel>, INotifyPropertyChanged<NotePrototypeModel>,
         IStageTimeNode, INoteLink<NotePrototypeModel>, INoteLinkMutable<NotePrototypeModel>
     {
         private float _time_bf;
@@ -109,16 +114,9 @@ namespace Deenote.EditorModels
 
         public NoteEditorModel CreateAt(NoteCoord coord)
         {
-            var model = ToModelNonLinkInfo();
-            model.PositionCoord += coord;
-            return model;
-        }
-
-        public NoteEditorModel ToModelNonLinkInfo()
-        {
             var model = new NoteEditorModel {
-                Time = Time,
-                Position = Position,
+                Time = Time + coord.Time,
+                Position = Position + coord.Position,
                 Size = Size,
                 Duration = Duration,
                 Speed = Speed,
@@ -126,19 +124,6 @@ namespace Deenote.EditorModels
             };
             model.Sounds.AddRange(Sounds);
             return model;
-        }
-
-        public NoteModel ToDataNonLinkInfo()
-        {
-            var data = new NoteModel {
-                Time = Time,
-                Position = Position,
-                Size = Size,
-                Duration = Duration,
-                Speed = Speed,
-                Kind = Kind,
-            };
-            return data;
         }
 
         public void FromModelNonLinkInfo(NoteEditorModel noteModel, NoteCoord baseCoord)

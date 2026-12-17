@@ -135,7 +135,31 @@ namespace Deenote.EditorModels
             NoteHelpers.AssertValidChart(this);
         }
 
+        public ChartEditorModel() : this(new ChartModel()) { }
+
         public ChartModel ToModel() => _model;
+
+        public ChartEditorModel Clone()
+        {
+            var chart = new ChartEditorModel();
+            CloneTo(chart);
+            return chart;
+        }
+
+        public void CloneTo(ChartEditorModel other)
+        {
+            other.Name = Name;
+            other.Difficulty = Difficulty;
+            other.Level = Level;
+            other.Speed = Speed;
+            other.RemapMinVolume = RemapMinVolume;
+            other.RemapMaxVolume = RemapMaxVolume;
+            other._notes.Replace(Notes.Select(x => x.Clone()));
+            other._warningNotes.Replace(WarningNotes.Select(x => x.Clone()));
+            // TODO:
+            // other._model.BackgroundSoundNotes.Replace(BackgroundSoundNotes);
+            // other._model.SpeedLines.Replace(SpeedLines);
+        }
     }
 }
 

@@ -1,6 +1,7 @@
 using Deenote.CoreB;
 using Deenote.CoreB.Notification;
 using Deenote.Editing;
+using Deenote.Entities.Models;
 using Deenote.GamePlay;
 using Deenote.GameStage;
 using Deenote.GameStage.UI;
@@ -9,6 +10,7 @@ using Deenote.Systems;
 using System;
 using System.Collections.Immutable;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace Deenote.Inputting
 {
@@ -204,6 +206,17 @@ namespace Deenote.Inputting
 
         private void RegisterNoteEditShortcuts()
         {
+            const float TimeDelta = 0.001f;
+            const float TimeDeltaLarge = 0.01f;
+            const float PositionDelta = 0.01f;
+            const float PositionDeltaLarge = 0.1f;
+            const float SizeDelta = 0.01f;
+            const float SizeDeltaLarge = 0.1f;
+            const float SpeedDelta = 0.01f;
+            const float SpeedDeltaLarge = 0.1f;
+            const float DurationDelta = 0.001f;
+            const float DurationDeltaLarge = 0.01f;
+
             var actions = _shortcuts.NoteEdit;
             actions.SelectAllNotes.started += _ =>
             {
@@ -216,54 +229,315 @@ namespace Deenote.Inputting
                 App.Logger.LogTrace("RemoveSelectedNotes");
                 if (_projectManager.CurrentChart is null)
                     return;
-                _editingManager.ChartEditor.RemoveNotes(_projectManager.CurrentChart, _editingManager.NotesSelector.SelectedNotes.ToImmutableArray());
+                _editingManager.ChartEditor.RemoveNotes(_projectManager.CurrentChart,
+                    _editingManager.NotesSelector.SelectedNotes.ToImmutableArray(),
+                    _editingManager.NotesSelector.SelectedWarningNotes.ToImmutableArray());
             };
-            actions.Copy.started += _ => _editingManager.NotesClipBoard.SetClipBoard(_editingManager.NotesSelector.SelectedNotes.AsSpan());
+            actions.Copy.started += _ =>
+            {
+                _editingManager.NotesClipBoard.SetClipBoard(
+                    _editingManager.NotesSelector.SelectedNotes,
+                    _editingManager.NotesSelector.SelectedWarningNotes);
+            };
             actions.Cut.started += _ =>
             {
                 if (_projectManager.CurrentChart is null)
                     return;
 
-                _editingManager.NotesClipBoard.SetClipBoard(_editingManager.NotesSelector.SelectedNotes.AsSpan());
-                _editingManager.ChartEditor.RemoveNotes(_projectManager.CurrentChart, _editingManager.NotesSelector.SelectedNotes.ToImmutableArray());
+                _editingManager.NotesClipBoard.SetClipBoard(
+                    _editingManager.NotesSelector.SelectedNotes,
+                    _editingManager.NotesSelector.SelectedWarningNotes);
+                _editingManager.ChartEditor.RemoveNotes(_projectManager.CurrentChart,
+                    _editingManager.NotesSelector.SelectedNotes.ToImmutableArray(),
+                    _editingManager.NotesSelector.SelectedWarningNotes.ToImmutableArray());
             };
             actions.Paste.started += _ => _placementCoordinator.PreparePaste();
             actions.Redo.started += _ => _editingManager.OperationMemento.Redo();
             actions.Undo.started += _ => _editingManager.OperationMemento.Undo();
-            actions.TimeDec.started += _ => { };
-            actions.TimeInc.started += _ => { };
-            actions.TimeDecLarge.started += _ => { };
-            actions.TimeIncLarge.started += _ => { };
-            actions.TimeDecByGrid.started += _ => { };
-            actions.TimeIncByGrid.started += _ => { };
-            actions.PositionLeft.started += _ => { };
-            actions.PositionRight.started += _ => { };
-            actions.PositionLeftLarge.started += _ => { };
-            actions.PositionRightLarge.started += _ => { };
-            actions.PositionLeftByGrid.started += _ => { };
-            actions.PositionRightByGrid.started += _ => { };
-            actions.PositionMirror.started += _ => { };
-            actions.CoordQuantize.started += _ => { };
-            actions.SizeDec.started += _ => { };
-            actions.SizeInc.started += _ => { };
-            actions.SizeDecLarge.started += _ => { };
-            actions.SizeIncLarge.started += _ => { };
-            actions.SpeedDec.started += _ => { };
-            actions.SpeedInc.started += _ => { };
-            actions.SpeedDecLarge.started += _ => { };
-            actions.SpeedIncLarge.started += _ => { };
-            actions.KindClick.started += _ => { };
-            actions.KindSlide.started += _ => { };
-            actions.KindSwipe.started += _ => { };
-            actions.SoundAdd.started += _ => { };
-            actions.SoundRemove.started += _ => { };
-            actions.DurationDec.started += _ => { };
-            actions.DurationInc.started += _ => { };
-            actions.DurationDecLarge.started += _ => { };
-            actions.DurationIncLarge.started += _ => { };
-            actions.DurationDecByGrid.started += _ => { };
-            actions.DurationIncByGrid.started += _ => { };
-            actions.CreateHoldBetween.started += _ => { };
+            actions.TimeDec.started += _ =>
+            {
+                if (_projectManager.CurrentChart is { } chart) {
+                    _editingManager.ChartEditor.EditNotesTime(chart,
+                        _editingManager.NotesSelector.SelectedNotes.ToImmutableArray(),
+                        _editingManager.NotesSelector.SelectedWarningNotes.ToImmutableArray(),
+                        t => t - TimeDelta);
+                }
+            };
+            actions.TimeInc.started += _ =>
+            {
+                if (_projectManager.CurrentChart is { } chart) {
+                    _editingManager.ChartEditor.EditNotesTime(chart,
+                        _editingManager.NotesSelector.SelectedNotes.ToImmutableArray(),
+                        _editingManager.NotesSelector.SelectedWarningNotes.ToImmutableArray(),
+                        t => t + TimeDelta);
+                }
+            };
+            actions.TimeDecLarge.started += _ =>
+            {
+                if (_projectManager.CurrentChart is { } chart) {
+                    _editingManager.ChartEditor.EditNotesTime(chart,
+                        _editingManager.NotesSelector.SelectedNotes.ToImmutableArray(),
+                        _editingManager.NotesSelector.SelectedWarningNotes.ToImmutableArray(),
+                        t => t - TimeDeltaLarge);
+                }
+            };
+            actions.TimeIncLarge.started += _ =>
+            {
+                if (_projectManager.CurrentChart is { } chart) {
+                    _editingManager.ChartEditor.EditNotesTime(chart,
+                        _editingManager.NotesSelector.SelectedNotes.ToImmutableArray(),
+                        _editingManager.NotesSelector.SelectedWarningNotes.ToImmutableArray(),
+                        t => t + TimeDeltaLarge);
+                }
+            };
+            actions.TimeDecByGrid.started += _ =>
+            {
+                if (_projectManager.CurrentChart is { } chart) {
+                    _editingManager.ChartEditor.EditNotesTime(chart,
+                        _editingManager.NotesSelector.SelectedNotes.ToImmutableArray(),
+                        _editingManager.NotesSelector.SelectedWarningNotes.ToImmutableArray(),
+                        t => _editingManager.Grids.FloorToNearestNextTimeGridTime(t) ?? t);
+                }
+            };
+            actions.TimeIncByGrid.started += _ =>
+            {
+                if (_projectManager.CurrentChart is { } chart) {
+                    _editingManager.ChartEditor.EditNotesTime(chart,
+                        _editingManager.NotesSelector.SelectedNotes.ToImmutableArray(),
+                        _editingManager.NotesSelector.SelectedWarningNotes.ToImmutableArray(),
+                        t => _editingManager.Grids.CeilToNearestNextTimeGridTime(t) ?? t);
+                }
+            };
+            actions.PositionLeft.started += _ =>
+            {
+                if (_projectManager.CurrentChart is { } chart) {
+                    _editingManager.ChartEditor.EditNotesPosition(chart,
+                        _editingManager.NotesSelector.SelectedNotes.ToImmutableArray(),
+                        p => p - PositionDelta);
+                }
+            };
+            actions.PositionRight.started += _ =>
+            {
+                if (_projectManager.CurrentChart is { } chart) {
+                    _editingManager.ChartEditor.EditNotesPosition(chart,
+                        _editingManager.NotesSelector.SelectedNotes.ToImmutableArray(),
+                        p => p + PositionDelta);
+                }
+            };
+            actions.PositionLeftLarge.started += _ =>
+            {
+                if (_projectManager.CurrentChart is { } chart) {
+                    _editingManager.ChartEditor.EditNotesPosition(chart,
+                        _editingManager.NotesSelector.SelectedNotes.ToImmutableArray(),
+                        p => p - PositionDeltaLarge);
+                }
+            };
+            actions.PositionRightLarge.started += _ =>
+            {
+                if (_projectManager.CurrentChart is { } chart) {
+                    _editingManager.ChartEditor.EditNotesPosition(chart,
+                        _editingManager.NotesSelector.SelectedNotes.ToImmutableArray(),
+                        p => p + PositionDeltaLarge);
+                }
+            };
+            actions.PositionLeftByGrid.started += _ =>
+            {
+                if (_projectManager.CurrentChart is { } chart) {
+                    _editingManager.ChartEditor.EditNotesPosition(chart,
+                        _editingManager.NotesSelector.SelectedNotes.ToImmutableArray(),
+                        p => _editingManager.Grids.FloorToNearestNextPositionGridPosition(p) ?? p);
+                }
+            };
+            actions.PositionRightByGrid.started += _ =>
+            {
+                if (_projectManager.CurrentChart is { } chart) {
+                    _editingManager.ChartEditor.EditNotesPosition(chart,
+                        _editingManager.NotesSelector.SelectedNotes.ToImmutableArray(),
+                        p => _editingManager.Grids.CeilToNearestNextPositionGridPosition(p) ?? p);
+                }
+            };
+            actions.PositionMirror.started += _ =>
+            {
+                if (_projectManager.CurrentChart is { } chart) {
+                    _editingManager.ChartEditor.EditNotesPosition(chart,
+                        _editingManager.NotesSelector.SelectedNotes.ToImmutableArray(),
+                        p => -p);
+                }
+            };
+            actions.CoordQuantize.started += _ =>
+            {
+                if (_projectManager.CurrentChart is { } chart) {
+                    _editingManager.ChartEditor.EditNotesCoord(chart,
+                        _editingManager.NotesSelector.SelectedNotes.ToImmutableArray(),
+                        c => _editingManager.Grids.Quantize(c, true, true));
+                }
+            };
+            actions.SizeDec.started += _ =>
+            {
+                if (_projectManager.CurrentChart is { } chart) {
+                    _editingManager.ChartEditor.EditNotesSize(chart,
+                        _editingManager.NotesSelector.SelectedNotes.ToImmutableArray(),
+                        s => s - SizeDelta);
+                }
+            };
+            actions.SizeInc.started += _ =>
+            {
+                if (_projectManager.CurrentChart is { } chart) {
+                    _editingManager.ChartEditor.EditNotesSize(chart,
+                        _editingManager.NotesSelector.SelectedNotes.ToImmutableArray(),
+                        s => s + SizeDelta);
+                }
+            };
+            actions.SizeDecLarge.started += _ =>
+            {
+                if (_projectManager.CurrentChart is { } chart) {
+                    _editingManager.ChartEditor.EditNotesSize(chart,
+                        _editingManager.NotesSelector.SelectedNotes.ToImmutableArray(),
+                        s => s - SizeDeltaLarge);
+                }
+            };
+            actions.SizeIncLarge.started += _ =>
+            {
+                if (_projectManager.CurrentChart is { } chart) {
+                    _editingManager.ChartEditor.EditNotesSize(chart,
+                        _editingManager.NotesSelector.SelectedNotes.ToImmutableArray(),
+                        s => s + SizeDeltaLarge);
+                }
+            };
+            actions.SpeedDec.started += _ =>
+            {
+                if (_projectManager.CurrentChart is { } chart) {
+                    _editingManager.ChartEditor.EditNotesSpeed(chart,
+                        _editingManager.NotesSelector.SelectedNotes.ToImmutableArray(),
+                        s => s - SpeedDelta);
+                }
+            };
+            actions.SpeedInc.started += _ =>
+            {
+                if (_projectManager.CurrentChart is { } chart) {
+                    _editingManager.ChartEditor.EditNotesSpeed(chart,
+                        _editingManager.NotesSelector.SelectedNotes.ToImmutableArray(),
+                        s => s + SpeedDelta);
+                }
+            };
+            actions.SpeedDecLarge.started += _ =>
+            {
+                if (_projectManager.CurrentChart is { } chart) {
+                    _editingManager.ChartEditor.EditNotesSpeed(chart,
+                        _editingManager.NotesSelector.SelectedNotes.ToImmutableArray(),
+                        s => s - SpeedDeltaLarge);
+                }
+            };
+            actions.SpeedIncLarge.started += _ =>
+            {
+                if (_projectManager.CurrentChart is { } chart) {
+                    _editingManager.ChartEditor.EditNotesSpeed(chart,
+                        _editingManager.NotesSelector.SelectedNotes.ToImmutableArray(),
+                        s => s + SpeedDeltaLarge);
+                }
+            };
+            actions.KindClick.started += _ =>
+            {
+                if (_projectManager.CurrentChart is { } chart) {
+                    _editingManager.ChartEditor.EditNotesKind(chart,
+                        _editingManager.NotesSelector.SelectedNotes.ToImmutableArray(),
+                        NoteModel.NoteKind.Click);
+                }
+            };
+            actions.KindSlide.started += _ =>
+            {
+                if (_projectManager.CurrentChart is { } chart) {
+                    _editingManager.ChartEditor.EditNotesKind(chart,
+                        _editingManager.NotesSelector.SelectedNotes.ToImmutableArray(),
+                        NoteModel.NoteKind.Slide);
+                }
+            };
+            actions.KindSwipe.started += _ =>
+            {
+                if (_projectManager.CurrentChart is { } chart) {
+                    _editingManager.ChartEditor.EditNotesKind(chart,
+                        _editingManager.NotesSelector.SelectedNotes.ToImmutableArray(),
+                        NoteModel.NoteKind.Swipe);
+                }
+            };
+            actions.SoundAdd.started += _ =>
+            {
+                if (_projectManager.CurrentChart is { } chart) {
+                    _editingManager.ChartEditor.EditNotesSounds(chart,
+                        _editingManager.NotesSelector.SelectedNotes.ToImmutableArray(),
+                        true);
+                }
+            };
+            actions.SoundRemove.started += _ =>
+            {
+                if (_projectManager.CurrentChart is { } chart) {
+                    _editingManager.ChartEditor.EditNotesSounds(chart,
+                        _editingManager.NotesSelector.SelectedNotes.ToImmutableArray(),
+                        false);
+                }
+            };
+            actions.DurationDec.started += _ =>
+            {
+                if (_projectManager.CurrentChart is { } chart) {
+                    _editingManager.ChartEditor.EditNotesDuration(chart,
+                        _editingManager.NotesSelector.SelectedNotes.ToImmutableArray(),
+                        s => s - DurationDelta);
+                }
+            };
+            actions.DurationInc.started += _ =>
+            {
+                if (_projectManager.CurrentChart is { } chart) {
+                    _editingManager.ChartEditor.EditNotesDuration(chart,
+                        _editingManager.NotesSelector.SelectedNotes.ToImmutableArray(),
+                        s => s + DurationDelta);
+                }
+            };
+            actions.DurationDecLarge.started += _ =>
+            {
+                if (_projectManager.CurrentChart is { } chart) {
+                    _editingManager.ChartEditor.EditNotesDuration(chart,
+                        _editingManager.NotesSelector.SelectedNotes.ToImmutableArray(),
+                        s => s - DurationDeltaLarge);
+                }
+            };
+            actions.DurationIncLarge.started += _ =>
+            {
+                if (_projectManager.CurrentChart is { } chart) {
+                    _editingManager.ChartEditor.EditNotesDuration(chart,
+                        _editingManager.NotesSelector.SelectedNotes.ToImmutableArray(),
+                        s => s + DurationDeltaLarge);
+                }
+            };
+            actions.DurationDecByGrid.started += _ =>
+            {
+                if (_projectManager.CurrentChart is { } chart) {
+                    _editingManager.ChartEditor.EditNotesEndTime(chart,
+                        _editingManager.NotesSelector.SelectedNotes.ToImmutableArray(),
+                        s => _editingManager.Grids.FloorToNearestNextTimeGridTime(s) ?? s);
+                }
+            };
+            actions.DurationIncByGrid.started += _ =>
+            {
+                if (_projectManager.CurrentChart is { } chart) {
+                    _editingManager.ChartEditor.EditNotesEndTime(chart,
+                        _editingManager.NotesSelector.SelectedNotes.ToImmutableArray(),
+                        s => _editingManager.Grids.CeilToNearestNextTimeGridTime(s) ?? s);
+                }
+            };
+            actions.CreateHoldBetween.started += _ =>
+            {
+                if (_projectManager.CurrentChart is not { } chart)
+                    return;
+
+                var selector = _editingManager.NotesSelector;
+                if (selector.SelectedNotes.Count != 2)
+                    return;
+
+                var prev = selector.SelectedNotes[0];
+                var next = selector.SelectedNotes[1];
+
+                _editingManager.ChartEditor.CreateHoldBetween(chart, prev, next);
+            };
         }
 
         #endregion

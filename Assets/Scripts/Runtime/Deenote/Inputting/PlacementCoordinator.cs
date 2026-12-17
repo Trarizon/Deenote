@@ -110,7 +110,9 @@ namespace Deenote.Inputting
 
         partial void EnterIdlePaste()
         {
-            _placer.PrepareTemplate(_editingManager.NotesClipBoard.Notes, _editingManager.NotesClipBoard.BaseCoord);
+            if (_editingManager.NotesClipBoard.Current is { } record) {
+                _placer.PrepareTemplate(record.Notes.AsSpan(), record.BaseCoord);
+            }
         }
 
         partial void ProcessIdlePaste()

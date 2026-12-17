@@ -55,5 +55,15 @@ namespace Deenote.EditorModels
                 RemoveWithOrder(_stageNotes, note.Tail, ModelComparers.TimeUnique);
             }
         }
+
+        internal void AddWarningNoteEditorModel(WarningNoteEditorModel note)
+        {
+            AddWithOrder(_warningNotes, note, ModelComparers.TimeUnique);
+        }
+
+        internal void RemoveWarningNoteEditorModel(WarningNoteEditorModel note)
+        {
+            RemoveWithOrder(_warningNotes, note, ModelComparers.TimeUnique);
+        }
     }
 }

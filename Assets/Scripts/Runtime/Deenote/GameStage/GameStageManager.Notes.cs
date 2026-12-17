@@ -13,6 +13,8 @@ namespace Deenote.GameStage
 {
     partial class GameStageManager
     {
+        private ChartEditorModel? _cache_Chart;
+
         private readonly List<GameStageNoteController> _activeNotes = new();
         private readonly List<GameStageSpeedChangeWarningNoteController> _activeWarningNotes = new();
         private readonly List<PlacementNoteIndicatorController> _activeIndicators = new();
@@ -47,7 +49,7 @@ namespace Deenote.GameStage
 
         private void RefreshStageVisibleNotes(ReadOnlySpan<NoteEditorModel> notes)
         {
-            App.Logger.LogDebug($"RefreshStageVisibleNotes: {notes.Length}");
+            // App.Logger.LogDebug($"RefreshStageVisibleNotes: {notes.Length}");
             if (NoteFactory is null) {
                 return;
             }

@@ -50,5 +50,15 @@ namespace Deenote.EditorModels
         {
             return new SpeedChangeWarningModel(Time);
         }
+
+        public WarningNoteEditorModel Clone()
+        {
+            return new WarningNoteEditorModel(Time);
+        }
+
+        public void CloneTo(WarningNoteEditorModel other)
+        {
+            other.Time = Time;
+        }
     }
 }

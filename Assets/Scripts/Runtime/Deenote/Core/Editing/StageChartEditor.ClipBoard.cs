@@ -19,7 +19,7 @@ namespace Deenote.Core.Editing
         [Obsolete("Use NotesClipBoard instead")]
         public void CopySelectedNotes()
         {
-            App.EditingManager.NotesClipBoard.SetClipBoard(Selector.SelectedNotes.ToArray().Select(NoteEditorModel.FromData).ToArray());
+            App.EditingManager.NotesClipBoard.SetClipBoard(Selector.SelectedNotes.ToArray().Select(NoteEditorModel.FromData).ToArray(), Array.Empty<WarningNoteEditorModel>());
             return;
             
             if (Selector.SelectedNotes.IsEmpty)

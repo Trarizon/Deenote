@@ -21,7 +21,16 @@ namespace Deenote.CoreB.Notification
         public bool Match(string name)
         {
             foreach (var e in Args) {
-                if (e.PropertyName == name)
+                if (e.Match(name))
+                    return true;
+            }
+            return false;
+        }
+
+        public bool MatchAny(string arg0, string arg1, string arg2)
+        {
+            foreach (var e in Args) {
+                if (e.MatchAny(arg0, arg1, arg2))
                     return true;
             }
             return false;

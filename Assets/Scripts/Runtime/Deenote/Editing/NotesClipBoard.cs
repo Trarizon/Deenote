@@ -1,52 +1,74 @@
-using Deenote.CoreB;
+using Deenote.CoreB.Notification.Collections;
 using Deenote.EditorModels;
 using Deenote.Entities;
-using Deenote.Entities.Models;
 using System;
 using System.Collections.Generic;
-using UnityEngine.Pool;
+using System.Collections.Immutable;
+using System.Runtime.InteropServices;
 
 namespace Deenote.Editing
 {
     public sealed class NotesClipBoard2
     {
-        private ObjectPool<NotePrototypeModel> _pool;
+        private const int Capacity = 1;
 
-        private List<NotePrototypeModel> _notes = new();
-        private NoteCoord _baseCoord;
+        private readonly ObservableList<ClipBoardRecord> _records;
 
-        public ReadOnlySpan<NotePrototypeModel> Notes => _notes.AsSpan();
-        public NoteCoord BaseCoord => _baseCoord;
+        public ClipBoardRecord? Current => _records.Count > 0 ? _records[^1] : null;
 
         public NotesClipBoard2()
         {
-            _pool = new ObjectPool<NotePrototypeModel>(
-                () => new NotePrototypeModel(),
-                collectionCheck: false
-            );
+            _records = new(Capacity);
         }
 
-        public void SetClipBoard(ReadOnlySpan<NotePrototypeModel> notes, NoteCoord baseCoord)
+        public void SetClipBoard(ClipBoardRecord record)
         {
-            _baseCoord = baseCoord;
-            _notes.Replace(notes);
+            if (_records.Count == Capacity)
+                _records.RemoveAt(0);
+            _records.Add(record);
         }
 
-        public void SetClipBoard(ReadOnlySpan<NoteEditorModel> notes, NoteCoord? baseCoord = null)
+        public void SetClipBoard(IReadOnlyList<NoteEditorModel> notes, IReadOnlyList<WarningNoteEditorModel> warningNotes)
         {
-            if (notes.IsEmpty) {
+            NoteCoord coord;
+            if (notes.Count > 0) coord = notes[0].PositionCoord;
+            else if (warningNotes.Count > 0) coord = new NoteCoord(0, warningNotes[0].Time);
+            else return;
+            SetClipBoard(notes, warningNotes, coord);
+        }
+
+        public void SetClipBoard(IReadOnlyList<NoteEditorModel> notes, IReadOnlyList<WarningNoteEditorModel> warningNotes, NoteCoord baseCoord)
+        {
+            if (notes.Count == 0 && warningNotes.Count == 0)
                 return;
+
+            var notePrototypes = notes.Count > 0 ? new NotePrototypeModel[notes.Count] : Array.Empty<NotePrototypeModel>();
+            for (int i = 0; i < notes.Count; i++) {
+                var prototype = new NotePrototypeModel();
+                prototype.FromModelNonLinkInfo(notes[i], baseCoord);
+                notePrototypes[i] = prototype;
+            }
+            NoteHelpers.CloneLinkInfos(notes, notePrototypes);
+
+            var warningsPrototypes = warningNotes.Count > 0 ? new WarningNotePrototypeModel[warningNotes.Count] : Array.Empty<WarningNotePrototypeModel>();
+            for (int i = 0; i < warningNotes.Count; i++) {
+                var prototype = new WarningNotePrototypeModel();
+                prototype.FromModel(warningNotes[i], baseCoord);
+                warningsPrototypes[i] = prototype;
             }
 
-            _baseCoord = baseCoord ?? notes[0].PositionCoord;
+            SetClipBoard(new ClipBoardRecord {
+                BaseCoord = baseCoord,
+                Notes = ImmutableCollectionsMarshal.AsImmutableArray(notePrototypes),
+                WarningNotes = ImmutableCollectionsMarshal.AsImmutableArray(warningsPrototypes),
+            });
+        }
 
-            _notes.Clear();
-            foreach (var note in notes) {
-                var prototype = _pool.Get();
-                prototype.FromModelNonLinkInfo(note, _baseCoord);
-                _notes.Add(prototype);
-            }
-            NoteHelpers.CloneLinkInfos(notes, _notes.AsSpan());
+        public struct ClipBoardRecord
+        {
+            public NoteCoord BaseCoord;
+            public ImmutableArray<NotePrototypeModel> Notes;
+            public ImmutableArray<WarningNotePrototypeModel> WarningNotes;
         }
     }
 }

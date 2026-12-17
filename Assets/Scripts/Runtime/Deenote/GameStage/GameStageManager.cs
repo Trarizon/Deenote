@@ -86,6 +86,14 @@ namespace Deenote.GameStage
                         CheckCollision(s.CurrentChart);
                     NotesManager.RefreshActiveNotes();
                     WarningNotesManager.RefreshActiveNotes();
+
+                    if (_cache_Chart is not null) {
+                        _cache_Chart.NotesPropertyChanged -= OnChartNotesPropertyChanged;
+                    }
+                    _cache_Chart = s.CurrentChart;
+                    if (_cache_Chart is not null) {
+                        _cache_Chart.NotesPropertyChanged += OnChartNotesPropertyChanged;
+                    }
                 }
 
                 (s.CurrentChart?.StageNotes).AsNestedRegisterCollectionChangedAndInvoke(nameof(s.CurrentChart), e, t, (s, e) =>
@@ -105,6 +113,19 @@ namespace Deenote.GameStage
                 }
                 WarningNotesManager.RefreshActiveNotes();
             };
+        }
+
+        private void OnChartNotesPropertyChanged(ChartEditorModel s, BatchPropertyChangedEventArgs<NoteEditorModel> e)
+        {
+            var n = default(NoteEditorModel);
+            if (e.MatchAny(nameof(n.Time), nameof(n.Speed), nameof(n.ActualDuration))) {
+                NotesManager.RefreshActiveNotes();
+            }
+            else {
+                foreach (var note in _activeNotes) {
+                    note.RefreshVisual();
+                }
+            }
         }
 
         public void PostConstructor()
