@@ -42,6 +42,42 @@ public static class CollectionExtensions
             list.Capacity = minCapacity;
     }
 
+    public static bool IsSameForAll<T, TValue>(this IReadOnlyList<T> list, Func<T, TValue> selector, out TValue? sameValue, IEqualityComparer<TValue>? comparer = null)
+    {
+        if (list.Count == 0) {
+            sameValue = default;
+            return true;
+        }
+
+        sameValue = selector(list[0]);
+        comparer ??= EqualityComparer<TValue>.Default;
+        for (int i = 1; i < list.Count; i++) {
+            if (!comparer.Equals(selector(list[i]), sameValue)) {
+                sameValue = default;
+                return false;
+            }
+        }
+        return true;
+    }
+
+    public static bool IsSameForAll<T, TValue>(this ReadOnlySpan<T> list, Func<T, TValue> selector, out TValue? sameValue, IEqualityComparer<TValue>? comparer = null)
+    {
+        if (list.Length == 0) {
+            sameValue = default;
+            return true;
+        }
+
+        sameValue = selector(list[0]);
+        comparer ??= EqualityComparer<TValue>.Default;
+        for (int i = 1; i < list.Length; i++) {
+            if (!comparer.Equals(selector(list[i]), sameValue)) {
+                sameValue = default;
+                return false;
+            }
+        }
+        return true;
+    }
+
     private static class Utils<T>
     {
         public static ref T[] GetUnderlyingArray(List<T> list)

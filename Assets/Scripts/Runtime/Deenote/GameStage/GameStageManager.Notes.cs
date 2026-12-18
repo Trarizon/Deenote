@@ -131,6 +131,7 @@ namespace Deenote.GameStage
             }
         }
 
+        [Obsolete]
         public void ForEditorUpdateWarningNotes()
         {
             WarningNotesManager.RefreshActiveNotes();

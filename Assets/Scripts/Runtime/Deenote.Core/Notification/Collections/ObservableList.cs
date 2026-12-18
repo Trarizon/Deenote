@@ -11,7 +11,7 @@ using System.Runtime.ExceptionServices;
 
 namespace Deenote.CoreB.Notification.Collections
 {
-    public sealed class ObservableList<T> : IList<T>, IReadOnlyList<T>,
+    public class ObservableList<T> : IList<T>, IReadOnlyList<T>,
         INotifyPropertyChanged<ObservableList<T>>
     {
         public event ObservableListChangedEventHandler<T>? CollectionChanged;

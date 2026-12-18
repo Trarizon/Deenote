@@ -76,6 +76,10 @@ namespace Deenote.CoreB.Notification
         public ObservableBindingToken AddOrUpdate<TElement>(string propertyName, ObservableList<TElement> collection, ObservableListChangedEventHandler<TElement> handler)
             => AddOrUpdate(propertyName, collection, handler, static () => new ObservableListBinding<TElement>());
 
+        public ObservableBindingToken AddOrUpdate<TElement>(string propertyName, BatchObservableList<TElement> collection, InpcRegistration.BatchPropertyChangedRegEventHandler<BatchObservableList<TElement>> handler)
+            where TElement : class, INotifyPropertyChanged<TElement>
+            => AddOrUpdate(propertyName, collection, handler, static () => new BatchObservableListBinding<TElement>());
+
         protected void UnregisterChildren()
         {
             if (_children is null)
@@ -234,6 +238,53 @@ namespace Deenote.CoreB.Notification
             UnregisterChildren();
             if (_self is not null)
                 _self.CollectionChanged -= _CollectionChanged;
+            _handlers = null;
+        }
+    }
+
+    internal sealed class BatchObservableListBinding<T> : ObservableBinding, IObservableBinding<BatchObservableList<T>, InpcRegistration.BatchPropertyChangedRegEventHandler<BatchObservableList<T>>>
+        where T : class, INotifyPropertyChanged<T>
+    {
+        private BatchObservableList<T> _self = default!;
+        private InpcRegistration.BatchPropertyChangedRegEventHandler<BatchObservableList<T>>? _handlers;
+
+        public BatchObservableListBinding() { }
+
+        public void Update(BatchObservableList<T> value, InpcRegistration.BatchPropertyChangedRegEventHandler<BatchObservableList<T>> handler)
+        {
+            UnregisterChildren();
+            if (_self is not null) {
+                _self.ItemsBatchPropertyChanged -= _CollectionChanged;
+            }
+
+            _self = value;
+            _handlers = handler;
+
+            if (_self is not null) {
+                _self.ItemsBatchPropertyChanged += _CollectionChanged;
+            }
+        }
+
+        public void Append(InpcRegistration.BatchPropertyChangedRegEventHandler<BatchObservableList<T>> handler)
+        {
+            _handlers += handler;
+        }
+
+        private void _CollectionChanged(BatchObservableList<T> s, BatchPropertyChangedEventArgs e)
+        {
+            uint version;
+            unchecked {
+                version = _version + 2;
+                _version++;
+            }
+            _handlers?.Invoke(s, e, new(this));
+        }
+
+        public override void Unregister()
+        {
+            UnregisterChildren();
+            if (_self is not null)
+                _self.ItemsBatchPropertyChanged -= _CollectionChanged;
             _handlers = null;
         }
     }

@@ -24,7 +24,7 @@ namespace Deenote.Core.GamePlay
         // private SpeedChangeWarningsManager _speedChangeWarningsManager = default!;
         private GridsManager _gridsManager = default!;
         [SerializeField] GameMusicPlayer _musicPlayer = default!;
-        private StagePianoSoundPlayer _pianoSoundPlayer = default!;
+        // private StagePianoSoundPlayer _pianoSoundPlayer = default!;
         [SerializeField] HitSoundSource _hitSoundPlayer = default!;
 
 
@@ -80,7 +80,7 @@ namespace Deenote.Core.GamePlay
         private void Awake()
         {
             _gridsManager = new GridsManager(this, MainSystem.StageChartEditor);
-            _pianoSoundPlayer = new StagePianoSoundPlayer(MainSystem.PianoSoundSource);
+            // _pianoSoundPlayer = new StagePianoSoundPlayer(MainSystem.PianoSoundSource);
             _notesManager = new NotesManager(this);
             // _speedChangeWarningsManager = new SpeedChangeWarningsManager(this);
 

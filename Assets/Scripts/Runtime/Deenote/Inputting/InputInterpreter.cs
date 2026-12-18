@@ -53,8 +53,7 @@ namespace Deenote.Inputting
             RegisterStageSettingsShortcuts();
             RegisterNoteEditShortcuts();
             RegisterEditorSettingsShortcuts();
-
-            _shortcuts.Enable();
+            RegisterProjectManagementShortcuts();
 
             _mouseInputHandler.Pressed += e =>
             {
@@ -99,6 +98,8 @@ namespace Deenote.Inputting
                 _placementCoordinator.Tick();
             };
             App.Logger.LogTrace("InputInterpreter initialized");
+
+            _shortcuts.Enable();
         }
 
         private void SetCoordinatorEnabled()
@@ -252,6 +253,7 @@ namespace Deenote.Inputting
                     _editingManager.NotesSelector.SelectedWarningNotes.ToImmutableArray());
             };
             actions.Paste.started += _ => _placementCoordinator.PreparePaste();
+            // TODO: memento的Chart检测
             actions.Redo.started += _ => _editingManager.OperationMemento.Redo();
             actions.Undo.started += _ => _editingManager.OperationMemento.Undo();
             actions.TimeDec.started += _ =>
@@ -559,6 +561,21 @@ namespace Deenote.Inputting
             actions.PlaceNoteSlideFlag.started += _ => _editingManager.NotesPlacer.IsPlacingSlideRequested = true;
             actions.PlaceNoteSlideFlag.canceled += _ => _editingManager.NotesPlacer.IsPlacingSlideRequested = false;
             actions.PlaceSoundNote.started += _ => _editingManager.NotesPlacer.PlaceSpeedWarningNote = !_editingManager.NotesPlacer.PlaceSpeedWarningNote;
+        }
+
+        #endregion
+
+        #region ProjectManagement
+
+        private void RegisterProjectManagementShortcuts()
+        {
+            var actions = _shortcuts.ProjectManagement;
+            // TODO:
+            // actions.NewProject.started += _ => MainWindow.Views.MenuNavigationPageView.MenuCreateNewProjectAsync().Forget();
+            // actions.OpenProject.started += _ => MainWindow.Views.MenuNavigationPageView.MenuOpenProjectAsync().Forget();
+            // actions.SaveProject.started += _ => MainWindow.Views.MenuNavigationPageView.MenuSaveProjectAsync().Forget();
+            // actions.SaveProjectAs.started += _ => MainWindow.Views.MenuNavigationPageView.MenuSaveProjectAsAsync().Forget();
+            // TODO: ExportChartJsons Impl
         }
 
         #endregion

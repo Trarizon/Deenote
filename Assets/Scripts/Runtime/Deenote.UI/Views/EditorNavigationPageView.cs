@@ -14,6 +14,7 @@ using Deenote.Library.Mathematics;
 using Deenote.Project;
 using Deenote.UIFramework.Controls;
 using System;
+using System.Collections.Immutable;
 using UnityEngine;
 
 namespace Deenote.UI.Views
@@ -248,6 +249,9 @@ namespace Deenote.UI.Views
                 };
                 _fillCurveButton.Clicked += () =>
                 {
+                    if (_projectManager.CurrentChart is null)
+                        return;
+
                     Span<GridsManager.CurveApplyProperty> applyProps = stackalloc GridsManager.CurveApplyProperty[2];
                     int index = 0;
                     if (_curveAutoApplySize)
@@ -255,9 +259,9 @@ namespace Deenote.UI.Views
                     if (_curveAutoApplySpeed)
                         applyProps[index++] = GridsManager.CurveApplyProperty.Speed;
 
-                    MainSystem.StageChartEditor.AddNotesSnappingToCurve(_curveFillAmount, applyProps[..index]);
+                    _editingManager.ChartEditor.AddNotesSnappingToCurve(_projectManager.CurrentChart!, _editingManager.NotesPlacer.MetaPrototype, _curveFillAmount, applyProps[..index]);
                 };
-                
+
                 _editingManager.Grids.RegisterPropertyChangedAndInvoke((s, e) =>
                 {
                     if (e.Match(nameof(s.IsCurveOn))) {
@@ -269,8 +273,8 @@ namespace Deenote.UI.Views
 
                 _curveAutoApplySizeToggle.IsCheckedChanged += val => _curveAutoApplySize = val;
                 _curveAutoApplySpeedToggle.IsCheckedChanged += val => _curveAutoApplySpeed = val;
-                _curveApplySizeButton.Clicked += () => MainSystem.StageChartEditor.ApplySelectedNotesWithCurveTranform(GridsManager.CurveApplyProperty.Size);
-                _curveApplySpeedButton.Clicked += () => MainSystem.StageChartEditor.ApplySelectedNotesWithCurveTranform(GridsManager.CurveApplyProperty.Speed);
+                _curveApplySizeButton.Clicked += () => _editingManager.ChartEditor.ApplyNotesWithCurveTransform(_projectManager.CurrentChart!, _editingManager.NotesSelector.SelectedNotes.ToImmutableArray(), GridsManager.CurveApplyProperty.Size);
+                _curveApplySpeedButton.Clicked += () => _editingManager.ChartEditor.ApplyNotesWithCurveTransform(_projectManager.CurrentChart!, _editingManager.NotesSelector.SelectedNotes.ToImmutableArray(), GridsManager.CurveApplyProperty.Speed);
 
                 _editingManager.NotesSelector.SelectedNotes.RegisterCollectionChangedAndInvoke((s, e) =>
                 {

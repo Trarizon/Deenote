@@ -123,7 +123,7 @@ namespace Deenote.Editing.Operations
                     Initialize();
                 }
 
-                using (var batch = Chart.BeginBatch()) {
+                using (var batch = Chart.Notes.BeginBatch()) {
                     PreRedo();
 
                     if (_newValueSelector is not null) {
@@ -155,7 +155,7 @@ namespace Deenote.Editing.Operations
 
             protected override ImmutableArray<TNote> Undo()
             {
-                using (var batch = Chart.BeginBatch()) {
+                using (var batch = Chart.Notes.BeginBatch()) {
                     PreUndo();
 
                     if (_newValueSelector is not null) {

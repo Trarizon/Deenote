@@ -11,11 +11,13 @@ using Deenote.Library;
 using Deenote.Library.Components;
 using Deenote.UI;
 using Deenote.UIFramework;
+using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
 namespace Deenote.Inputting
 {
+    [Obsolete("Deprecated, Enable逻辑可以参考不过感觉问题不大")]
     public sealed class InputManager : MonoBehaviour
     {
         private KeyboardShortcutInputActions _inputActions = default!;
@@ -30,8 +32,8 @@ namespace Deenote.Inputting
 
         private void Awake()
         {
-            _game = MainSystem.GamePlayManager;
-            _editor = MainSystem.StageChartEditor;
+            // _game = MainSystem.GamePlayManager;
+            // _editor = MainSystem.StageChartEditor;
             _inputActions = new();
 
             RegisterStageGamePlay();
@@ -104,6 +106,7 @@ namespace Deenote.Inputting
         private bool _manualPlaySpeedUp;
         private float _manualPlay;
 
+        [Obsolete]
         private void RegisterStageGamePlay()
         {
             var actions = _inputActions.StageGamePlay;
@@ -170,6 +173,7 @@ namespace Deenote.Inputting
         private const int NoteFallSpeedDelta = 5;
         private const int MusicSpeedDelta = 1;
 
+        [Obsolete]
         private void RegisterStageSettings()
         {
             var actions = _inputActions.StageSettings;
@@ -195,65 +199,67 @@ namespace Deenote.Inputting
         private const float DurationDelta = 0.001f;
         private const float DurationDeltaLarge = 0.01f;
 
+        [Obsolete]
         private void RegisterNoteEdit()
         {
             var actions = _inputActions.NoteEdit;
-            actions.SelectAllNotes.started += _ => _editor.Selector.SelectAll();
-            actions.RemoveSelectedNotes.started += _ => _editor.RemoveSelectedNotes();
-            actions.Copy.started += _ => _editor.CopySelectedNotes();
-            actions.Cut.started += _ => _editor.CutSelectedNotes();
-            actions.Paste.started += _ => _editor.PasteNotes();
-            actions.Redo.started += _ => _editor.OperationMemento.Redo(_game.CurrentChart);
-            actions.Undo.started += _ => _editor.OperationMemento.Undo(_game.CurrentChart);
-            actions.TimeDec.started += _ => _editor.EditSelectedNotesTime(t => t - TimeDelta);
-            actions.TimeInc.started += _ => _editor.EditSelectedNotesTime(t => t + TimeDelta);
-            actions.TimeDecLarge.started += _ => _editor.EditSelectedNotesTime(t => t - TimeDeltaLarge);
-            actions.TimeIncLarge.started += _ => _editor.EditSelectedNotesTime(t => t + TimeDeltaLarge);
-            actions.TimeDecByGrid.started += _ => _editor.EditSelectedNotesTime(t => _game.Grids.FloorToNearestNextTimeGridTime(t) ?? t);
-            actions.TimeIncByGrid.started += _ => _editor.EditSelectedNotesTime(t => _game.Grids.CeilToNearestNextTimeGridTime(t) ?? t);
-            actions.PositionLeft.started += _ => _editor.EditSelectedNotesPosition(p => p - PositionDelta);
-            actions.PositionRight.started += _ => _editor.EditSelectedNotesPosition(p => p + PositionDelta);
-            actions.PositionLeftLarge.started += _ => _editor.EditSelectedNotesPosition(p => p - PositionDeltaLarge);
-            actions.PositionRightLarge.started += _ => _editor.EditSelectedNotesPosition(p => p + PositionDeltaLarge);
-            actions.PositionLeftByGrid.started += _ => _editor.EditSelectedNotesPosition(p => _game.Grids.FloorToNearestNextPositionGridPosition(p) ?? p);
-            actions.PositionRightByGrid.started += _ => _editor.EditSelectedNotesPosition(p => _game.Grids.CeilToNearestNextPositionGridPosition(p) ?? p);
-            actions.PositionMirror.started += _ => _editor.EditSelectedNotesPosition(p => -p);
-            actions.CoordQuantize.started += _ => _editor.EditSelectedNotesPositionCoord(c => _game.Grids.Quantize(c, true, true));
-            actions.SizeDec.started += _ => _editor.EditSelectedNotesSize(s => s - SizeDelta);
-            actions.SizeInc.started += _ => _editor.EditSelectedNotesSize(s => s + SizeDelta);
-            actions.SizeDecLarge.started += _ => _editor.EditSelectedNotesSize(s => s - SizeDeltaLarge);
-            actions.SizeIncLarge.started += _ => _editor.EditSelectedNotesSize(s => s + SizeDeltaLarge);
-            actions.SpeedDec.started += _ => _editor.EditSelectedNotesSpeed(s => s -= SpeedDelta);
-            actions.SpeedInc.started += _ => _editor.EditSelectedNotesSpeed(s => s += SpeedDelta);
-            actions.SpeedDecLarge.started += _ => _editor.EditSelectedNotesSpeed(s => s -= SpeedDeltaLarge);
-            actions.SpeedIncLarge.started += _ => _editor.EditSelectedNotesSpeed(s => s += SpeedDeltaLarge);
-            actions.KindClick.started += _ => _editor.EditSelectedNotesKind(NoteModel.NoteKind.Click);
-            actions.KindSlide.started += _ => _editor.EditSelectedNotesKind(NoteModel.NoteKind.Slide);
-            actions.KindSwipe.started += _ => _editor.EditSelectedNotesKind(NoteModel.NoteKind.Swipe);
-            actions.SoundAdd.started += _ => _editor.EditSelectedNoteSounds(true);
-            actions.SoundRemove.started += _ => _editor.EditSelectedNoteSounds(false);
-            actions.DurationDec.started += _ => _editor.EditSelectedNotesDuration(d => d - DurationDelta);
-            actions.DurationInc.started += _ => _editor.EditSelectedNotesDuration(d => d + DurationDelta);
-            actions.DurationDecLarge.started += _ => _editor.EditSelectedNotesDuration(d => d - DurationDeltaLarge);
-            actions.DurationIncLarge.started += _ => _editor.EditSelectedNotesDuration(d => d + DurationDeltaLarge);
-            actions.DurationDecByGrid.started += _ => _editor.EditSelectedNotesEndTime(t => _game.Grids.FloorToNearestNextTimeGridTime(t) ?? t);
-            actions.DurationIncByGrid.started += _ => _editor.EditSelectedNotesEndTime(t => _game.Grids.CeilToNearestNextTimeGridTime(t) ?? t);
-            actions.CreateHoldBetween.started += _ =>
-            {
-                if (_editor.Selector.SelectedNotes.Length != 2)
-                    return;
+            // actions.SelectAllNotes.started += _ => _editor.Selector.SelectAll();
+            // actions.RemoveSelectedNotes.started += _ => _editor.RemoveSelectedNotes();
+            // actions.Copy.started += _ => _editor.CopySelectedNotes();
+            // actions.Cut.started += _ => _editor.CutSelectedNotes();
+            // actions.Paste.started += _ => _editor.PasteNotes();
+            // actions.Redo.started += _ => _editor.OperationMemento.Redo(_game.CurrentChart);
+            // actions.Undo.started += _ => _editor.OperationMemento.Undo(_game.CurrentChart);
+            // actions.TimeDec.started += _ => _editor.EditSelectedNotesTime(t => t - TimeDelta);
+            // actions.TimeInc.started += _ => _editor.EditSelectedNotesTime(t => t + TimeDelta);
+            // actions.TimeDecLarge.started += _ => _editor.EditSelectedNotesTime(t => t - TimeDeltaLarge);
+            // actions.TimeIncLarge.started += _ => _editor.EditSelectedNotesTime(t => t + TimeDeltaLarge);
+            // actions.TimeDecByGrid.started += _ => _editor.EditSelectedNotesTime(t => _game.Grids.FloorToNearestNextTimeGridTime(t) ?? t);
+            // actions.TimeIncByGrid.started += _ => _editor.EditSelectedNotesTime(t => _game.Grids.CeilToNearestNextTimeGridTime(t) ?? t);
+            // actions.PositionLeft.started += _ => _editor.EditSelectedNotesPosition(p => p - PositionDelta);
+            // actions.PositionRight.started += _ => _editor.EditSelectedNotesPosition(p => p + PositionDelta);
+            // actions.PositionLeftLarge.started += _ => _editor.EditSelectedNotesPosition(p => p - PositionDeltaLarge);
+            // actions.PositionRightLarge.started += _ => _editor.EditSelectedNotesPosition(p => p + PositionDeltaLarge);
+            // actions.PositionLeftByGrid.started += _ => _editor.EditSelectedNotesPosition(p => _game.Grids.FloorToNearestNextPositionGridPosition(p) ?? p);
+            // actions.PositionRightByGrid.started += _ => _editor.EditSelectedNotesPosition(p => _game.Grids.CeilToNearestNextPositionGridPosition(p) ?? p);
+            // actions.PositionMirror.started += _ => _editor.EditSelectedNotesPosition(p => -p);
+            // actions.CoordQuantize.started += _ => _editor.EditSelectedNotesPositionCoord(c => _game.Grids.Quantize(c, true, true));
+            // actions.SizeDec.started += _ => _editor.EditSelectedNotesSize(s => s - SizeDelta);
+            // actions.SizeInc.started += _ => _editor.EditSelectedNotesSize(s => s + SizeDelta);
+            // actions.SizeDecLarge.started += _ => _editor.EditSelectedNotesSize(s => s - SizeDeltaLarge);
+            // actions.SizeIncLarge.started += _ => _editor.EditSelectedNotesSize(s => s + SizeDeltaLarge);
+            // actions.SpeedDec.started += _ => _editor.EditSelectedNotesSpeed(s => s -= SpeedDelta);
+            // actions.SpeedInc.started += _ => _editor.EditSelectedNotesSpeed(s => s += SpeedDelta);
+            // actions.SpeedDecLarge.started += _ => _editor.EditSelectedNotesSpeed(s => s -= SpeedDeltaLarge);
+            // actions.SpeedIncLarge.started += _ => _editor.EditSelectedNotesSpeed(s => s += SpeedDeltaLarge);
+            // actions.KindClick.started += _ => _editor.EditSelectedNotesKind(NoteModel.NoteKind.Click);
+            // actions.KindSlide.started += _ => _editor.EditSelectedNotesKind(NoteModel.NoteKind.Slide);
+            // actions.KindSwipe.started += _ => _editor.EditSelectedNotesKind(NoteModel.NoteKind.Swipe);
+            // actions.SoundAdd.started += _ => _editor.EditSelectedNoteSounds(true);
+            // actions.SoundRemove.started += _ => _editor.EditSelectedNoteSounds(false);
+            // actions.DurationDec.started += _ => _editor.EditSelectedNotesDuration(d => d - DurationDelta);
+            // actions.DurationInc.started += _ => _editor.EditSelectedNotesDuration(d => d + DurationDelta);
+            // actions.DurationDecLarge.started += _ => _editor.EditSelectedNotesDuration(d => d - DurationDeltaLarge);
+            // actions.DurationIncLarge.started += _ => _editor.EditSelectedNotesDuration(d => d + DurationDeltaLarge);
+            // actions.DurationDecByGrid.started += _ => _editor.EditSelectedNotesEndTime(t => _game.Grids.FloorToNearestNextTimeGridTime(t) ?? t);
+            // actions.DurationIncByGrid.started += _ => _editor.EditSelectedNotesEndTime(t => _game.Grids.CeilToNearestNextTimeGridTime(t) ?? t);
+            // actions.CreateHoldBetween.started += _ =>
+            // {
+            //     if (_editor.Selector.SelectedNotes.Length != 2)
+            //         return;
 
-                var prev = _editor.Selector.SelectedNotes[0];
-                var next = _editor.Selector.SelectedNotes[1];
+            //     var prev = _editor.Selector.SelectedNotes[0];
+            //     var next = _editor.Selector.SelectedNotes[1];
 
-                _editor.CreateHoldBetween(prev, next);
-            };
+            //     _editor.CreateHoldBetween(prev, next);
+            // };
         }
 
         #endregion
 
         #region EditorSettings
 
+        [Obsolete]
         private void RegisterEditorSettings()
         {
             var actions = _inputActions.EditorSettings;
@@ -276,102 +282,103 @@ namespace Deenote.Inputting
 
         private void Update_MouseAction()
         {
-            if (_game.IsChartLoaded() && _game.IsStageLoaded()) {
-                var mouse = Mouse.current;
-                var pos = mouse.position.ReadValue();
+            // if (_game.IsChartLoaded() && _game.IsStageLoaded()) {
+            //     var mouse = Mouse.current;
+            //     var pos = mouse.position.ReadValue();
 
-                if (MainWindow.Views.PerspectiveViewPanelView.IsHovering) {
-                    if (mouse.leftButton.wasPressedThisFrame)
-                        OnLeftMouseDown(pos);
-                    if (mouse.rightButton.wasPressedThisFrame)
-                        OnRightMouseDown(pos);
-                    if (mouse.leftButton.wasReleasedThisFrame)
-                        OnLeftMouseUp(pos);
-                    if (mouse.rightButton.wasReleasedThisFrame)
-                        OnRightMouseUp(pos);
-                }
-                OnMouseMove(pos);
-            }
+            //     if (MainWindow.Views.PerspectiveViewPanelView.IsHovering) {
+            //         if (mouse.leftButton.wasPressedThisFrame)
+            //             OnLeftMouseDown(pos);
+            //         if (mouse.rightButton.wasPressedThisFrame)
+            //             OnRightMouseDown(pos);
+            //         if (mouse.leftButton.wasReleasedThisFrame)
+            //             OnLeftMouseUp(pos);
+            //         if (mouse.rightButton.wasReleasedThisFrame)
+            //             OnRightMouseUp(pos);
+            //     }
+            //     OnMouseMove(pos);
+            // }
         }
 
-        private void OnLeftMouseDown(Vector2 mousePosition)
-        {
-            if (_editor.Placer.IsPlacing) {
-                _editor.Placer.CancelPlaceNote();
-            }
-            else {
-                if (TryConvertScreenPointToNoteCoord(mousePosition, false, out var coord)) {
-                    _editor.Selector.BeginDragSelect(coord, toggleMode: UnityUtils.IsFunctionalKeyHolding(ctrl: true));
-                }
-            }
-        }
+        // private void OnLeftMouseDown(Vector2 mousePosition)
+        // {
+        //     if (_editor.Placer.IsPlacing) {
+        //         _editor.Placer.CancelPlaceNote();
+        //     }
+        //     else {
+        //         if (TryConvertScreenPointToNoteCoord(mousePosition, false, out var coord)) {
+        //             _editor.Selector.BeginDragSelect(coord, toggleMode: UnityUtils.IsFunctionalKeyHolding(ctrl: true));
+        //         }
+        //     }
+        // }
 
-        private void OnRightMouseDown(Vector2 mousePosition)
-        {
-            if (_editor.Selector.IsDragSelecting)
-                return;
-            else {
-                if (TryConvertScreenPointToNoteCoord(mousePosition, true, out var coord)) {
-                    _editor.Placer.BeginPlaceNote(coord, mousePosition);
-                }
-            }
-        }
+        // private void OnRightMouseDown(Vector2 mousePosition)
+        // {
+        //     if (_editor.Selector.IsDragSelecting)
+        //         return;
+        //     else {
+        //         if (TryConvertScreenPointToNoteCoord(mousePosition, true, out var coord)) {
+        //             _editor.Placer.BeginPlaceNote(coord, mousePosition);
+        //         }
+        //     }
+        // }
 
-        private void OnMouseMove(Vector2 mousePosition)
-        {
-            if (_editor.Selector.IsDragSelecting) {
-                if (TryConvertScreenPointToNoteCoord(mousePosition, false, out var coord)) {
-                    _editor.Selector.UpdateDragSelect(coord);
-                }
-            }
-            else {
-                if (TryConvertScreenPointToNoteCoord(mousePosition, true, out var coord)) {
-                    _editor.Placer.UpdatePlaceNote(coord, mousePosition);
-                }
-                else {
-                    _editor.Placer.DisablePlaceNote();
-                }
-            }
-        }
+        // private void OnMouseMove(Vector2 mousePosition)
+        // {
+        //     if (_editor.Selector.IsDragSelecting) {
+        //         if (TryConvertScreenPointToNoteCoord(mousePosition, false, out var coord)) {
+        //             _editor.Selector.UpdateDragSelect(coord);
+        //         }
+        //     }
+        //     else {
+        //         if (TryConvertScreenPointToNoteCoord(mousePosition, true, out var coord)) {
+        //             _editor.Placer.UpdatePlaceNote(coord, mousePosition);
+        //         }
+        //         else {
+        //             _editor.Placer.DisablePlaceNote();
+        //         }
+        //     }
+        // }
 
-        private void OnLeftMouseUp(Vector2 mousePosition)
-        {
-            if (_editor.Selector.IsDragSelecting) {
-                if (MainWindow.Views.PerspectiveViewPanelView.TryConvertScreenPointToViewportPoint(mousePosition, out var vp))
-                    _editor.Selector.EndDragSelect(vp);
-            }
-        }
+        // private void OnLeftMouseUp(Vector2 mousePosition)
+        // {
+        //     if (_editor.Selector.IsDragSelecting) {
+        //         if (MainWindow.Views.PerspectiveViewPanelView.TryConvertScreenPointToViewportPoint(mousePosition, out var vp))
+        //             _editor.Selector.EndDragSelect(vp);
+        //     }
+        // }
 
-        private void OnRightMouseUp(Vector2 mousePosition)
-        {
-            if (TryConvertScreenPointToNoteCoord(mousePosition, true, out var coord)) {
-                _editor.Placer.EndPlaceNote(coord, mousePosition);
-            }
-            else {
-                _editor.Placer.CancelPlaceNote();
-            }
-        }
+        // private void OnRightMouseUp(Vector2 mousePosition)
+        // {
+        //     if (TryConvertScreenPointToNoteCoord(mousePosition, true, out var coord)) {
+        //         _editor.Placer.EndPlaceNote(coord, mousePosition);
+        //     }
+        //     else {
+        //         _editor.Placer.CancelPlaceNote();
+        //     }
+        // }
 
-        private bool TryConvertScreenPointToNoteCoord(Vector2 screenPoint, bool applyHighlightNoteSpeed, out NoteCoord coord)
-        {
-            MainSystem.GamePlayManager.AssertStageLoaded();
+        // private bool TryConvertScreenPointToNoteCoord(Vector2 screenPoint, bool applyHighlightNoteSpeed, out NoteCoord coord)
+        // {
+        //     MainSystem.GamePlayManager.AssertStageLoaded();
 
-            if (!MainWindow.Views.PerspectiveViewPanelView.TryConvertScreenPointToViewportPoint(screenPoint, out var viewPoint)) {
-                coord = default;
-                return false;
-            }
+        //     if (!MainWindow.Views.PerspectiveViewPanelView.TryConvertScreenPointToViewportPoint(screenPoint, out var viewPoint)) {
+        //         coord = default;
+        //         return false;
+        //     }
 
-            var res = App.GameStageManager.TryConvertPerspectiveViewportPointToCoord(viewPoint,
-                applyHighlightNoteSpeed ? MainSystem.StageChartEditor.Placer.PlacingNoteSpeed : 1f, out coord);
-            coord.Time += App.GamePlayManager.CurrentTime;
+        //     var res = App.GameStageManager.TryConvertPerspectiveViewportPointToCoord(viewPoint,
+        //         applyHighlightNoteSpeed ? MainSystem.StageChartEditor.Placer.PlacingNoteSpeed : 1f, out coord);
+        //     coord.Time += App.GamePlayManager.CurrentTime;
 
-            return res;
-        }
+        //     return res;
+        // }
 
         #endregion
 
         #region ProjectManage
 
+        [Obsolete]
         private void RegisterProjectManagement()
         {
             var actions = _inputActions.ProjectManagement;

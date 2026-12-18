@@ -20,6 +20,7 @@ using Deenote.Systems;
 using Deenote.Core.Unity;
 using Deenote.Project;
 using Deenote.EditorModels;
+using Deenote.Editing;
 
 namespace Deenote.UI.Views
 {
@@ -117,6 +118,7 @@ namespace Deenote.UI.Views
         private const float SaveStatusMessageDuration = 10f;
 
         private ProjectManager2 _projectManager;
+        private EditingManager _editingManager;
 
         private void Awake()
         {
@@ -124,6 +126,7 @@ namespace Deenote.UI.Views
                 _recentFilePrefab, _recentFilesCollapsable.Content,
                 item => item.OnInstantiate(this), defaultCapacity: 0, maxSize: MaxRecentFilesCount));
             _projectManager = App.ProjectManager;
+            _editingManager = App.EditingManager;
         }
 
         private void Start()
@@ -202,9 +205,9 @@ namespace Deenote.UI.Views
 
         public async UniTask MenuCreateNewProjectAsync()
         {
-            if (App.ProjectManager.CurrentProject2 is not null) {
+            if (_projectManager.CurrentProject2 is not null) {
                 var res = await MainWindow.DialogManager.OpenMessageBoxAsync(
-                    MainSystem.StageChartEditor.OperationMemento.HasUnsavedChange
+                    _editingManager.OperationMemento.HasUnsavedChange
                         ? _newProjectOnUnsavedOpenMsgBoxArgs
                         : _newProjectOnOpenMsgBoxArgs);
                 if (res != 0)
@@ -218,9 +221,9 @@ namespace Deenote.UI.Views
 
         public async UniTask MenuOpenProjectAsync()
         {
-            if (App.ProjectManager.CurrentProject2 is not null) {
+            if (_projectManager.CurrentProject2 is not null) {
                 var res = await MainWindow.DialogManager.OpenMessageBoxAsync(
-                    MainSystem.StageChartEditor.OperationMemento.HasUnsavedChange
+                    _editingManager.OperationMemento.HasUnsavedChange
                         ? _openProjOnUnsavedOpenMsgBoxArgs
                         : _openProjOnOpenMsgBoxArgs);
                 if (res != 0) return;

@@ -166,6 +166,7 @@ namespace Deenote.UI.Views
                     _stageManager.WarningNoteVisibility &= ~GameStageWarningNoteVisibility.ShowLine;
             };
             _earlyDisplaySlowNotesToggle.IsCheckedChanged += val => _stageManager.IsEarlyDisplaySlowNotes = val;
+            _placementIndicatorToggle.IsCheckedChanged += val => _stageManager.IsIndicatorsVisible = val;
 
             _stageManager.RegisterPropertyChangedAndInvoke((s, e) =>
             {
@@ -179,15 +180,10 @@ namespace Deenote.UI.Views
                 if (e.Match(nameof(s.IsEarlyDisplaySlowNotes))) {
                     _earlyDisplaySlowNotesToggle.SetIsCheckedWithoutNotify(_stageManager.IsEarlyDisplaySlowNotes);
                 }
+                if (e.Match(nameof(s.IsIndicatorsVisible))) {
+                    _placementIndicatorToggle.SetIsCheckedWithoutNotify(_stageManager.IsIndicatorsVisible);
+                }
             }).UnregisterWhenGameObjectDestroyed(this);
-
-            // Placer
-
-            _placementIndicatorToggle.IsCheckedChanged += val => MainSystem.StageChartEditor.Placer.IsIndicatorOn = val;
-
-            MainSystem.StageChartEditor.Placer.RegisterNotificationAndInvoke(
-                StageNotePlacer.NotificationFlag.IsIndicatorOn,
-                placer => _placementIndicatorToggle.SetIsCheckedWithoutNotify(placer.IsIndicatorOn));
         }
 
         private static readonly string[] _predefinedAspectTexts = { "16:9", "16:10", "4:3" };

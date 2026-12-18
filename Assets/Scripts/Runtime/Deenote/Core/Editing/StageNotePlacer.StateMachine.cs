@@ -153,16 +153,15 @@ namespace Deenote.Core.Editing
 
         internal void PreparePasteClipBoard()
         {
-            if (_editor.ClipBoard.Notes.IsEmpty)
+            if (App.EditingManager.NotesClipBoard.Current?.Notes.Length == 0)
                 return;
 
             if (_currentState is StateFlag.Idle or StateFlag.IdlePlacingSlides) {
                 _currentState = StateFlag.IdlePastingNotes;
-                using (var resetter = _prototypes.Resetting(_editor.ClipBoard.Notes.Length)) {
-                    var baseCoord = _editor.ClipBoard.BaseCoord;
-                    foreach (var cnote in _editor.ClipBoard.Notes) {
+                using (var resetter = _prototypes.Resetting(App.EditingManager.NotesClipBoard.Current?.Notes.Length ?? 0)) {
+                    foreach (var cnote in App.EditingManager.NotesClipBoard.Current?.Notes) {
                         resetter.Add(out var note);
-                        cnote.CloneDataTo(note, cloneSounds: true);
+                        // cnote.CloneDataTo(note, cloneSounds: true);
                     }
                 }
                 RefreshIndicators();

@@ -11,7 +11,7 @@ public sealed class EditingManager
     public EditorGrids Grids { get; }
     public ChartNotesSelector NotesSelector { get; }
     internal StageDragSelector DragSelector { get; }
-    internal StageNotesPlacer2 NotesPlacer { get; }
+    public StageNotesPlacer2 NotesPlacer { get; }
 
     public NotesClipBoard2 NotesClipBoard { get; }
     public OperationMemento2 OperationMemento { get; }
@@ -33,7 +33,16 @@ public sealed class EditingManager
         {
             if (e.MatchAny(nameof(s.CurrentChart), nameof(s.CurrentProject)))
                 Grids.HideCurve();
+
+            if (e.Match(nameof(s.CurrentProject))) {
+                OperationMemento.Reset();
+            }
         });
+
+        App.ProjectManager.ProjectSaved += (e) =>
+        {
+            OperationMemento.SaveAtCurrent();
+        };
 
         App.Current.SaveSystem.SavingConfigurations += SaveConfigurations;
         App.Current.SaveSystem.LoadedConfigurations += LoadConfigurations;

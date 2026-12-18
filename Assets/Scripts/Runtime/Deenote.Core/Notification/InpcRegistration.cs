@@ -56,6 +56,26 @@ namespace Deenote.CoreB.Notification
 #pragma warning restore CS8631
         }
 
+        public delegate void BatchPropertyChangedRegEventHandler<TSender>(TSender sender, BatchPropertyChangedEventArgs e, ObservableBindingToken token);
+
+        public static INotificationRegistration RegisterBatchItemPropertyChangedAndInvoke<T>(this BatchObservableList<T> self, BatchPropertyChangedRegEventHandler<BatchObservableList<T>> action)
+            where T : class, INotifyPropertyChanged<T>
+        {
+            var binding = new BatchObservableListBinding<T>();
+            binding.Update(self, action);
+            self.CollectionChanged += (s, e) =>
+            {
+                if (!e.IsReorder) {
+                    var sender = (BatchObservableList<T>)s;
+                    var args = PropertyChangedEventArgs.All;
+                    action.Invoke(sender, BatchPropertyChangedEventArgs.Reset(ref args), new(binding));
+                }
+            };
+            var args = PropertyChangedEventArgs.All;
+            action.Invoke(self, BatchPropertyChangedEventArgs.Reset(ref args), new(binding));
+            return binding;
+        }
+
         public static void AsNestedRegisterPropertyChangedAndInvoke<T>(this T self, string propertyName, PropertyChangedEventArgs e, ObservableBindingToken token, Action<T, PropertyChangedEventArgs, ObservableBindingToken> action)
             where T : INotifyPropertyChanged<T?>?
         {
@@ -79,6 +99,16 @@ namespace Deenote.CoreB.Notification
             if (e.Match(propertyName)) {
                 token.Binding.AddOrUpdate(propertyName, collection, action);
                 action.Invoke(collection, ObservableListChangedEventArgs<TElement>.Reset(collection.AsSpan()));
+            }
+        }
+
+        public static void AsNestedRegisterCollectionChangedAndInvoke<TElement>(this BatchObservableList<TElement> collection, string propertyName, PropertyChangedEventArgs e, ObservableBindingToken token, BatchPropertyChangedRegEventHandler<BatchObservableList<TElement>> action)
+            where TElement : class, INotifyPropertyChanged<TElement>
+        {
+            if (e.Match(propertyName)) {
+                token.Binding.AddOrUpdate(propertyName, collection, action);
+                var args = PropertyChangedEventArgs.All;
+                action.Invoke(collection, BatchPropertyChangedEventArgs.Reset(ref args), token);
             }
         }
     }

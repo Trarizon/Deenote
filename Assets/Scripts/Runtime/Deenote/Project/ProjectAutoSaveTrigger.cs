@@ -50,7 +50,7 @@ namespace Deenote.Project
                 return;
             if (App.ProjectManager.IsProjectSaving)
                 return;
-            if (!MainSystem.StageChartEditor.OperationMemento.HasUnsavedChange)
+            if (!App.EditingManager.OperationMemento.HasUnsavedChange)
                 return;
 
             var options = App.Environment.AutoSaveOptions;

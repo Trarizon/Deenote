@@ -60,7 +60,7 @@ namespace Deenote.UI.Views.Elements
             {
                 if (App.ProjectManager.CurrentProject2 is not null) {
                     var res = await MainWindow.DialogManager.OpenMessageBoxAsync(
-                        MainSystem.StageChartEditor.OperationMemento.HasUnsavedChange
+                        App.EditingManager.OperationMemento.HasUnsavedChange
                             ? _openProjOnUnsavedOpenMsgBoxArgs
                             : _openProjOnOpenMsgBoxArgs);
                     if (res != 0)

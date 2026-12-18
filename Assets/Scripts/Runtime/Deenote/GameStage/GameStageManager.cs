@@ -1,6 +1,7 @@
 using Cysharp.Threading.Tasks;
 using Deenote.Core.GameStage;
 using Deenote.CoreB.Notification;
+using Deenote.CoreB.Notification.Collections;
 using Deenote.Editing;
 using Deenote.Editing.Grids;
 using Deenote.EditorModels;
@@ -88,20 +89,25 @@ namespace Deenote.GameStage
                     WarningNotesManager.RefreshActiveNotes();
 
                     if (_cache_Chart is not null) {
-                        _cache_Chart.NotesPropertyChanged -= OnChartNotesPropertyChanged;
+                        _cache_Chart.Notes.ItemsBatchPropertyChanged -= OnChartNotesPropertyChanged;
+                        _cache_Chart.WarningNotes.ItemsBatchPropertyChanged -= OnChartWarningNotesPropertyChanged;
                     }
                     _cache_Chart = s.CurrentChart;
                     if (_cache_Chart is not null) {
-                        _cache_Chart.NotesPropertyChanged += OnChartNotesPropertyChanged;
+                        _cache_Chart.Notes.ItemsBatchPropertyChanged += OnChartNotesPropertyChanged;
+                        _cache_Chart.WarningNotes.ItemsBatchPropertyChanged += OnChartWarningNotesPropertyChanged;
                     }
                 }
 
                 (s.CurrentChart?.StageNotes).AsNestedRegisterCollectionChangedAndInvoke(nameof(s.CurrentChart), e, t, (s, e) =>
                 {
-                    if (e.IsReorder)
-                        return;
                     App.Logger.LogTrace($"Note collection changed, refresh active notes");
                     NotesManager.RefreshActiveNotes();
+                });
+                (s.CurrentChart?.WarningNotes).AsNestedRegisterCollectionChangedAndInvoke(nameof(s.CurrentChart), e, t, (s, e) =>
+                {
+                    App.Logger.LogTrace($"Warning note collection changed, refresh active notes");
+                    WarningNotesManager.RefreshActiveNotes();
                 });
             });
 
@@ -115,8 +121,9 @@ namespace Deenote.GameStage
             };
         }
 
-        private void OnChartNotesPropertyChanged(ChartEditorModel s, BatchPropertyChangedEventArgs<NoteEditorModel> e)
+        private void OnChartNotesPropertyChanged(ObservableList<NoteEditorModel> s, BatchPropertyChangedEventArgs e)
         {
+            App.Logger.LogTrace($"Chart notes property changed, refresh active notes");
             var n = default(NoteEditorModel);
             if (e.MatchAny(nameof(n.Time), nameof(n.Speed), nameof(n.ActualDuration))) {
                 NotesManager.RefreshActiveNotes();
@@ -125,6 +132,14 @@ namespace Deenote.GameStage
                 foreach (var note in _activeNotes) {
                     note.RefreshVisual();
                 }
+            }
+        }
+
+        private void OnChartWarningNotesPropertyChanged(ObservableList<WarningNoteEditorModel> s, BatchPropertyChangedEventArgs e)
+        {
+            var n = default(WarningNoteEditorModel);
+            if (e.Match(nameof(n.Time))) {
+                WarningNotesManager.RefreshActiveNotes();
             }
         }
 

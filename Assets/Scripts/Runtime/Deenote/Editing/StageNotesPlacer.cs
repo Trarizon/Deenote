@@ -18,7 +18,7 @@ using UnityEngine.Pool;
 
 namespace Deenote.Editing
 {
-    internal sealed class StageNotesPlacer2 : INotifyPropertyChanged<StageNotesPlacer2>
+    public sealed class StageNotesPlacer2 : INotifyPropertyChanged<StageNotesPlacer2>
     {
         #region Constants
 
@@ -56,6 +56,7 @@ namespace Deenote.Editing
         private readonly EditorGrids _grids;
 
         private NotePrototypeModel _metaPrototype;
+        public NotePrototypeModel MetaPrototype => _metaPrototype;
         private ObjectPool<NotePrototypeModel> _prototypePool;
         public List<NotePrototypeModel> Prototypes { get; } = new();
 
@@ -192,7 +193,7 @@ namespace Deenote.Editing
             IsPastingNoteRequested = true;
         }
 
-        public void PrepareSingle()
+        internal void PrepareSingle()
         {
             var prototype = _prototypePool.Get();
             _metaPrototype.CloneTo(prototype);
@@ -200,7 +201,7 @@ namespace Deenote.Editing
             PrototypesChanged?.Invoke(this);
         }
 
-        public void PrepareSlides()
+        internal void PrepareSlides()
         {
             var prototype = _prototypePool.Get();
             _metaPrototype.CloneTo(prototype);
@@ -209,7 +210,7 @@ namespace Deenote.Editing
             PrototypesChanged?.Invoke(this);
         }
 
-        public void PrepareTemplate(ReadOnlySpan<NotePrototypeModel> notes, NoteCoord baseCoord)
+        internal void PrepareTemplate(ReadOnlySpan<NotePrototypeModel> notes, NoteCoord baseCoord)
         {
             if (notes.IsEmpty)
                 return;
@@ -234,14 +235,14 @@ namespace Deenote.Editing
         private NoteCoord _startCoordQuantized; // coord where note placed, quantized
         private NoteCoord _dragPrevCoord; // coord on previous frame, not quantized
 
-        public void BeginPlaceSingle(NoteCoord coord)
+        internal void BeginPlaceSingle(NoteCoord coord)
         {
             _startCoord = coord;
             _startCoordQuantized = _grids.Quantize(coord, SnapToPositionGrids, SnapToTimeGrids);
             AnchorCoord = _startCoordQuantized;
         }
 
-        public void BeginPlaceSlides(NoteCoord coord)
+        internal void BeginPlaceSlides(NoteCoord coord)
         {
             _startCoord = coord;
             _startCoordQuantized = _grids.Quantize(coord, SnapToPositionGrids, SnapToTimeGrids);
@@ -249,7 +250,7 @@ namespace Deenote.Editing
             AnchorCoord = _startCoordQuantized;
         }
 
-        public void EndPlace()
+        internal void EndPlace()
         {
             IsPastingNoteRequested = false;
 
@@ -272,7 +273,7 @@ namespace Deenote.Editing
             _chartEditor.AddNotes(_projectManager.CurrentChart!, span);
         }
 
-        public void MovingPlaceSingle(NoteCoord coord, Vector2 screenDelta)
+        internal void MovingPlaceSingle(NoteCoord coord, Vector2 screenDelta)
         {
             // Draw swipe note when the angle of dragged is in 30 degree
             screenDelta.y *= SwipeDragAngleCotangent;
@@ -346,7 +347,7 @@ namespace Deenote.Editing
             }
         }
 
-        public void MovingPlaceSlides(NoteCoord coord)
+        internal void MovingPlaceSlides(NoteCoord coord)
         {
             var prevCoord = _dragPrevCoord;
             var startCoord = _startCoord;
@@ -402,7 +403,7 @@ namespace Deenote.Editing
             }
         }
 
-        public void MovingPlaceTemplate(NoteCoord coord)
+        internal void MovingPlaceTemplate(NoteCoord coord)
         {
             if (IsPastingRememberPosition) {
                 coord.Position = _templateBaseCoord.Position;
@@ -414,7 +415,7 @@ namespace Deenote.Editing
             AnchorCoord = coord;
         }
 
-        public void MovingIdle(NoteCoord coord)
+        internal void MovingIdle(NoteCoord coord)
         {
             AnchorCoord = _grids.Quantize(coord, SnapToPositionGrids, SnapToTimeGrids);
         }

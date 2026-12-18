@@ -1,14 +1,18 @@
 #nullable enable
 
 using Deenote.Core.Editing;
+using Deenote.Editing;
 using Deenote.Entities.Models;
 using Deenote.Library;
 using Deenote.Library.Collections;
 using Deenote.Library.Components;
+using Deenote.Project;
 using Deenote.UI.Views.Elements;
 using Deenote.UIFramework.Controls;
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
+using System.Runtime.InteropServices;
 using UnityEngine;
 
 namespace Deenote.UI.Views.Panels
@@ -43,6 +47,9 @@ namespace Deenote.UI.Views.Panels
 
         public event Action<bool>? IsDirtyChanged;
 
+        private ProjectManager2 _projectManager;
+        private EditingManager _editingManager;
+
         internal void SetDirty(bool isDirty = true)
         {
             if (Utils.SetField(ref _isDirty_bf, isDirty)) {
@@ -55,6 +62,8 @@ namespace Deenote.UI.Views.Panels
         {
             _soundItems = new(UnityUtils.CreateObjectPool(_soundItemPrefab, _soundListContentTransform,
                 item => item.OnInstantiate(this), defaultCapacity: 0));
+            _projectManager = App.ProjectManager;
+            _editingManager = App.EditingManager;
         }
 
         private void Start()
@@ -138,14 +147,14 @@ namespace Deenote.UI.Views.Panels
             if (_editingNotes.Count == 0)
                 return;
 
-            var sounds = _soundItems.Count > 512
-                ? new PianoSoundValueModel[_soundItems.Count]
-                : (stackalloc PianoSoundValueModel[_soundItems.Count]);
+            var sounds = new PianoSoundValueModel[_soundItems.Count];
 
             for (int i = 0; i < sounds.Length; i++) {
                 sounds[i] = _soundItems[i].Sound;
             }
-            MainSystem.StageChartEditor.EditSelectedNoteSounds(sounds);
+            _editingManager.ChartEditor.EditNotesSounds(_projectManager.CurrentChart!,
+                _editingManager.NotesSelector.SelectedNotes.ToImmutableArray(),
+                ImmutableCollectionsMarshal.AsImmutableArray(sounds));
             SetDirty(false);
         }
 

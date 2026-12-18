@@ -388,10 +388,10 @@ namespace Deenote.Core.Editing
 
         private partial void UpdatePasteNotes(NoteCoord coord, Vector2 mousePosition)
         {
-            Debug.Assert(_indicators.Count == _editor.ClipBoard.Notes.Length);
+            // Debug.Assert(_indicators.Count == _editor.ClipBoard.Notes.Length);
 
             if (PasteRememberPositionModifier) {
-                coord.Position = _editor.ClipBoard.BaseCoord.Position;
+                coord.Position = App.EditingManager.NotesClipBoard.Current?.BaseCoord.Position ?? 0;
                 coord = _editor._game.Grids.Quantize(coord, false, SnapToTimeGrid);
             }
             else {
@@ -403,17 +403,17 @@ namespace Deenote.Core.Editing
 
         private partial StateFlag EndPasteNotes(NoteCoord coord, Vector2 mousePosition)
         {
-            Debug.Assert(!_editor.ClipBoard.Notes.IsEmpty);
+            // Debug.Assert(!_editor.ClipBoard.Notes.IsEmpty);
 
             NoteCoord placeCoord;
             if (PasteRememberPositionModifier) {
-                placeCoord = coord with { Position = _editor.ClipBoard.BaseCoord.Position };
+                placeCoord = coord with { Position = App.EditingManager.NotesClipBoard.Current?.BaseCoord.Position ?? 0 };
                 placeCoord = _editor._game.Grids.Quantize(placeCoord, false, SnapToTimeGrid);
             }
             else {
                 placeCoord = _editor._game.Grids.Quantize(coord, SnapToPositionGrid, SnapToTimeGrid);
             }
-            _editor.AddMultipleNotes(_editor.ClipBoard.Notes, placeCoord);
+            // _editor.AddMultipleNotes(_editor.ClipBoard.Notes, placeCoord);
 
             //ResetNotePrototypesToIdle(); Do this in StateMachine, as in current state indicator property edit are not allowed
             if (PlaceSlideModifier)

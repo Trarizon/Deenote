@@ -58,7 +58,7 @@ namespace Deenote
             };
             void QuitRegistration(CancelEventArgs e)
             {
-                if (!MainSystem.StageChartEditor.OperationMemento.HasUnsavedChange) {
+                if (!App.EditingManager.OperationMemento.HasUnsavedChange) {
                     return;
                 }
 

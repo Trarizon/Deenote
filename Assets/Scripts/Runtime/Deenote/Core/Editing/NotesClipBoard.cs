@@ -8,6 +8,7 @@ using UnityEngine.Pool;
 
 namespace Deenote.Core.Editing
 {
+    [Obsolete("Deprecated")]
     public sealed class NotesClipBoard
     {
         private PooledObjectListView<NoteModel> _notes;

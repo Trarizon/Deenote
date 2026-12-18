@@ -1,9 +1,11 @@
 #nullable enable
 
 using Deenote.Entities.Operations;
+using System;
 
 namespace Deenote.Core.Editing.Operations
 {
+    [Obsolete("Deprecated")]
     public sealed class CombinedPairOperation : IUndoableOperation
     {
         private readonly IUndoableOperation? _first;

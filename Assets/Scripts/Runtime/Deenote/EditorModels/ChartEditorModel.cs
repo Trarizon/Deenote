@@ -94,14 +94,14 @@ namespace Deenote.EditorModels
             }
         }
 
-        private ObservableList<NoteEditorModel> _notes;
+        private BatchObservableList<NoteEditorModel> _notes;
         private ObservableList<IStageLocatable> _stageNotes;
-        public ObservableList<NoteEditorModel> Notes => _notes;
+        public BatchObservableList<NoteEditorModel> Notes => _notes;
         /// <summary><see cref="Notes"/> and their tails (for hold notes)</summary>
         public ObservableList<IStageLocatable> StageNotes => _stageNotes;
 
-        private ObservableList<WarningNoteEditorModel> _warningNotes;
-        public ObservableList<WarningNoteEditorModel> WarningNotes => _warningNotes;
+        private BatchObservableList<WarningNoteEditorModel> _warningNotes;
+        public BatchObservableList<WarningNoteEditorModel> WarningNotes => _warningNotes;
 
         public SortedList<SoundNoteModel> BackgroundSoundNotes => _model.BackgroundSoundNotes;
         public SortedList<SpeedLineValueModel> SpeedLines => _model.SpeedLines;

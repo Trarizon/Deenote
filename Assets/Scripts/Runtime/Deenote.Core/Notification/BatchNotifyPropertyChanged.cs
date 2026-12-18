@@ -1,20 +1,19 @@
 using Deenote.CoreB.Notification.Collections;
 using System;
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
 using UnityEngine.Pool;
 
 namespace Deenote.CoreB.Notification
 {
-    public delegate void BatchPropertyChangedEventHandler<TSender, TItem>(TSender sender, BatchPropertyChangedEventArgs<TItem> e);
+    public delegate void BatchPropertyChangedEventHandler<TSender>(TSender sender, BatchPropertyChangedEventArgs e);
 
-    public readonly ref struct BatchPropertyChangedEventArgs<T>
+    public readonly ref struct BatchPropertyChangedEventArgs
     {
-        public readonly ReadOnlySpan<T> Items;
         public readonly ReadOnlySpan<PropertyChangedEventArgs> Args;
 
-        public BatchPropertyChangedEventArgs(ReadOnlySpan<T> items, ReadOnlySpan<PropertyChangedEventArgs> args)
+        public BatchPropertyChangedEventArgs(ReadOnlySpan<PropertyChangedEventArgs> args)
         {
-            Items = items;
             Args = args;
         }
 
@@ -35,11 +34,14 @@ namespace Deenote.CoreB.Notification
             }
             return false;
         }
+
+        internal static BatchPropertyChangedEventArgs Reset(ref PropertyChangedEventArgs e)
+            => new BatchPropertyChangedEventArgs(MemoryMarshal.CreateReadOnlySpan(ref e, 1));
     }
 
-    public delegate void BatchPropertyChangedEventScopeEndHandler<T>(BatchPropertyChangedEventScope<T> scope, BatchPropertyChangedEventArgs<T> e);
+    public delegate void BatchPropertyChangedEventScopeEndHandler<T>(BatchPropertyChangedEventScope<T> scope, BatchPropertyChangedEventArgs e) where T : INotifyPropertyChanged<T>;
 
-    public readonly struct BatchPropertyChangedEventScope<T> : IDisposable
+    public readonly struct BatchPropertyChangedEventScope<T> : IDisposable where T : INotifyPropertyChanged<T>
     {
         private readonly BatchPropertyChangedEventScopeEndHandler<T>? _onDispose;
         private readonly List<T> _notes;
@@ -52,28 +54,25 @@ namespace Deenote.CoreB.Notification
             _args = ListPool<PropertyChangedEventArgs>.Get();
         }
 
-        public void AddItem(T item, IEqualityComparer<T>? equalityComparer = null)
+        public void Add(T item, PropertyChangedEventArgs e, IEqualityComparer<T>? equalityComparer = null)
         {
-            equalityComparer ??= EqualityComparer<T>.Default;
-            foreach (var note in _notes) {
-                if (equalityComparer.Equals(note, item))
-                    return;
-            }
-            _notes.Add(item);
-        }
+            AddDistinct(_notes, item, equalityComparer);
+            AddDistinct(_args, e);
 
-        public void AddEventArgs(PropertyChangedEventArgs e)
-        {
-            foreach (var arg in _args) {
-                if (arg == e)
-                    return;
+            void AddDistinct<TItem>(List<TItem> list, TItem item, IEqualityComparer<TItem>? equalityComparer = null)
+            {
+                equalityComparer ??= EqualityComparer<TItem>.Default;
+                foreach (var existing in list) {
+                    if (equalityComparer.Equals(existing, item))
+                        return;
+                }
+                list.Add(item);
             }
-            _args.Add(e);
         }
 
         public void Dispose()
         {
-            _onDispose?.Invoke(this, new BatchPropertyChangedEventArgs<T>(_notes.AsSpan(), _args.AsSpan()));
+            _onDispose?.Invoke(this, new BatchPropertyChangedEventArgs(_args.AsSpan()));
             ListPool<T>.Release(_notes);
             ListPool<PropertyChangedEventArgs>.Release(_args);
         }

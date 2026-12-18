@@ -1,3 +1,7 @@
+using CommunityToolkit.Diagnostics;
+using CommunityToolkit.HighPerformance.Buffers;
+using Deenote.Core.GamePlay;
+using Deenote.Editing.Grids;
 using Deenote.Editing.Operations;
 using Deenote.Editing.Operations.Components;
 using Deenote.EditorModels;
@@ -5,6 +9,8 @@ using Deenote.Entities;
 using Deenote.Entities.Models;
 using System;
 using System.Collections.Immutable;
+using System.Runtime.InteropServices;
+using UnityEngine;
 
 namespace Deenote.Editing
 {
@@ -35,6 +41,11 @@ namespace Deenote.Editing
 
         public void AddNotes(ChartEditorModel chart, ReadOnlySpan<NoteEditorModel> notes)
         {
+
+        }
+
+        public void AddNotes(ChartEditorModel chart, ImmutableArray<NoteEditorModel> notes)
+        {
             if (notes.IsEmpty)
                 return;
 
@@ -43,7 +54,7 @@ namespace Deenote.Editing
                 return;
             }
 
-            var op = chart.GetAddNotesOperation(notes.ToImmutableArray())
+            var op = chart.GetAddNotesOperation(notes)
                 .OnRedone(notes =>
                 {
                     _notesSelector.Reselect(notes.AsSpan());
@@ -90,8 +101,6 @@ namespace Deenote.Editing
 
             // TODO: Time需要clamp到AudioLength
             _operations.Do(chart.GetEditNotesCoordOperation(notes, valueSelector));
-            // TODO: 本来应该有个OnNotePropertyEdited，然后手动触发一些东西
-            // 不过这次尝试考虑一下用Chart和Note自带的通知来触发
         }
 
         public void EditNotesTime(ChartEditorModel chart, ImmutableArray<NoteEditorModel> notes, ImmutableArray<WarningNoteEditorModel> warningNotes, Func<float, float> valueSelector)
@@ -260,7 +269,7 @@ namespace Deenote.Editing
             _operations.Do(notesOp);
         }
 
-        public void EditSelectedNotesEventId(ChartEditorModel chart, ImmutableArray<NoteEditorModel> notes, string value)
+        public void EditNotesEventId(ChartEditorModel chart, ImmutableArray<NoteEditorModel> notes, string value)
         {
             if (notes.IsEmpty)
                 return;
@@ -269,7 +278,7 @@ namespace Deenote.Editing
             _operations.Do(notesOp);
         }
 
-        public void EditSelectedNotesEventId(ChartEditorModel chart, ImmutableArray<NoteEditorModel> notes, Func<string, string> valueSelector)
+        public void EditNotesEventId(ChartEditorModel chart, ImmutableArray<NoteEditorModel> notes, Func<string, string> valueSelector)
         {
             if (notes.IsEmpty)
                 return;
@@ -330,6 +339,52 @@ namespace Deenote.Editing
         public void ConcatNotes(ChartEditorModel chart, ChartEditorModel other, float offset, float multiplier)
         {
 
+        }
+
+        public void ApplyNotesWithCurveTransform(ChartEditorModel chart, ImmutableArray<NoteEditorModel> notes, GridsManager.CurveApplyProperty property)
+        {
+            // TODO: 这里实现有问题，委托不能直接调用_grid.GetCurve，需要缓存当前curve状态，否则会始终根据**当前**格线的curve状态而不是调用时的状态设置值
+            // 另外需要迁移到新的Grids实现
+            switch (property) {
+                case GridsManager.CurveApplyProperty.Size:
+                    EditNotesSize(chart, notes, v => MainSystem.GamePlayManager.Grids.GetCurveTransformedValue(v, GridsManager.CurveApplyProperty.Size) ?? v);
+                    break;
+                case GridsManager.CurveApplyProperty.Speed:
+                    EditNotesSpeed(chart, notes, v => MainSystem.GamePlayManager.Grids.GetCurveTransformedValue(v, GridsManager.CurveApplyProperty.Speed) ?? v);
+                    break;
+                default:
+                    ThrowHelper.ThrowInvalidOperationException("Unknown curve apply property");
+                    break;
+            }
+        }
+
+        public void AddNotesSnappingToCurve(ChartEditorModel chart, NotePrototypeModel template, int count, ReadOnlySpan<GridsManager.CurveApplyProperty> applyProperties = default)
+        {
+            var _game = MainSystem.GamePlayManager;
+
+            if (_game.Grids.CurveTimeInterval is not (var start, var end))
+                return;
+
+            bool applySize = false, applySpeed = false;
+            foreach (var apply in applyProperties) {
+                if (apply is GridsManager.CurveApplyProperty.Size)
+                    applySize = true;
+                if (apply is GridsManager.CurveApplyProperty.Speed)
+                    applySpeed = true;
+            }
+
+            var notes = new NoteEditorModel[count];
+            for (int i = 0; i < count; i++) {
+                var time = Mathf.Lerp(start, end, (float)(i + 1) / (count + 1));
+                var pos = _game.Grids.GetCurveTransformedPosition(time)!.Value; // Wont be null as CurveTimeInterval is not null
+                var note = notes[i] = template.CreateAt(default);
+                note.PositionCoord = new(pos, time);
+                if (applySize)
+                    note.Size = _game.Grids.GetCurveTransformedValue(time, GridsManager.CurveApplyProperty.Size)!.Value;
+                if (applySpeed)
+                    note.Speed = _game.Grids.GetCurveTransformedValue(time, GridsManager.CurveApplyProperty.Speed)!.Value;
+            }
+            AddNotes(chart, ImmutableCollectionsMarshal.AsImmutableArray(notes));
         }
 
         #endregion

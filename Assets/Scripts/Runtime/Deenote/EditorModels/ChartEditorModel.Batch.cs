@@ -1,18 +1,12 @@
 using Deenote.CoreB.Notification;
 using Deenote.EditorModels.Comparisons;
-using Octokit;
 using System;
-using System.Collections.Generic;
-using System.Runtime.InteropServices;
 
 namespace Deenote.EditorModels
 {
     partial class ChartEditorModel
     {
-        public event BatchPropertyChangedEventHandler<ChartEditorModel, NoteEditorModel>? NotesPropertyChanged;
-
         private Action<NoteEditorModel, PropertyChangedEventArgs> _notesPropertyChanged = default!;
-        private readonly List<BatchPropertyChangedEventScope<NoteEditorModel>> _batches = new();
 
         private void Initialize_Notes()
         {
@@ -69,32 +63,6 @@ namespace Deenote.EditorModels
             if (stageSortRequired) {
                 _stageNotes.Sort(ModelComparers.TimeUnique);
             }
-
-            // Batch
-
-            if (_batches.Count == 0) {
-                NotesPropertyChanged?.Invoke(this, new(
-                    MemoryMarshal.CreateReadOnlySpan(ref note, 1),
-                    MemoryMarshal.CreateReadOnlySpan(ref e, 1)
-                ));
-                return;
-            }
-
-            foreach (var batch in _batches) {
-                batch.AddItem(note);
-                batch.AddEventArgs(e);
-            }
-        }
-
-        public BatchPropertyChangedEventScope<NoteEditorModel> BeginBatch()
-        {
-            var batch = new BatchPropertyChangedEventScope<NoteEditorModel>((s, e) =>
-            {
-                NotesPropertyChanged?.Invoke(this, e);
-                _batches.Remove(s);
-            });
-            _batches.Add(batch);
-            return batch;
         }
     }
 }

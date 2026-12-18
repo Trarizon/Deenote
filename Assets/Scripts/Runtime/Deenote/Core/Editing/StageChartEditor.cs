@@ -30,13 +30,13 @@ namespace Deenote.Core.Editing
 
         public StageNotePlacer Placer { get; private set; } = default!;
         public StageNoteSelector Selector { get; private set; } = default!;
-        public OperationMemento OperationMemento => _operations;
+        // public OperationMemento OperationMemento => _operations;
 
         private void Awake()
         {
-            _operations = new();
+            // _operations = new();
 
-            Awake_ClipBoard();
+            // Awake_ClipBoard();
 
             MainSystem.SaveSystem.SavingConfigurations += configs =>
             {
@@ -50,10 +50,10 @@ namespace Deenote.Core.Editing
                 // Placer.SnapToPositionGrid = configs.GetBoolean("editor/snap_pos", true);
                 // Placer.SnapToTimeGrid = configs.GetBoolean("editor/snap_time", true);
             };
-            App.ProjectManager.ProjectSaved += args =>
-            {
-                OperationMemento.SaveAtCurrent();
-            };
+            // App.ProjectManager.ProjectSaved += args =>
+            // {
+            //     OperationMemento.SaveAtCurrent();
+            // };
         }
 
         internal void OnInstantiate(ProjectManager project, GamePlayManager game)
@@ -65,12 +65,12 @@ namespace Deenote.Core.Editing
             Placer = new StageNotePlacer(this);
             Selector = new StageNoteSelector(game);
 
-            App.ProjectManager.RegisterPropertyChanged((s, e) =>
-            {
-                if (e.Match(nameof(s.CurrentProject2))) {
-                    _operations.Reset();
-                }
-            });
+            // App.ProjectManager.RegisterPropertyChanged((s, e) =>
+            // {
+            //     if (e.Match(nameof(s.CurrentProject2))) {
+            //         _operations.Reset();
+            //     }
+            // });
 
             /*
             _game.RegisterNotification(
@@ -229,35 +229,35 @@ namespace Deenote.Core.Editing
             App.GameStageManager.ForEditorUpdateWarningNotes();
         }
 
-        public void AddNotesSnappingToCurve(int count, ReadOnlySpan<GridsManager.CurveApplyProperty> applyProperties = default)
-        {
-            if (!_game.IsChartLoaded())
-                return;
-            if (_game.Grids.CurveTimeInterval is not (var start, var end))
-                return;
+        // public void AddNotesSnappingToCurve(int count, ReadOnlySpan<GridsManager.CurveApplyProperty> applyProperties = default)
+        // {
+        //     if (!_game.IsChartLoaded())
+        //         return;
+        //     if (_game.Grids.CurveTimeInterval is not (var start, var end))
+        //         return;
 
-            bool applySize = false, applySpeed = false;
-            foreach (var apply in applyProperties) {
-                if (apply is GridsManager.CurveApplyProperty.Size)
-                    applySize = true;
-                if (apply is GridsManager.CurveApplyProperty.Speed)
-                    applySpeed = true;
-            }
+        //     bool applySize = false, applySpeed = false;
+        //     foreach (var apply in applyProperties) {
+        //         if (apply is GridsManager.CurveApplyProperty.Size)
+        //             applySize = true;
+        //         if (apply is GridsManager.CurveApplyProperty.Speed)
+        //             applySpeed = true;
+        //     }
 
-            using var so_notes = SpanOwner<NoteModel>.Allocate(count);
-            var notes = so_notes.Span;
-            for (int i = 0; i < count; i++) {
-                var time = Mathf.Lerp(start, end, (float)(i + 1) / (count + 1));
-                var pos = _game.Grids.GetCurveTransformedPosition(time)!.Value; // Wont be null as CurveTimeInterval is not null
-                var note = notes[i] = Placer.ClonePlaceNotePrototype();
-                note.PositionCoord = new(pos, time);
-                if (applySize)
-                    note.Size = _game.Grids.GetCurveTransformedValue(time, GridsManager.CurveApplyProperty.Size)!.Value;
-                if (applySpeed)
-                    note.Speed = _game.Grids.GetCurveTransformedValue(time, GridsManager.CurveApplyProperty.Speed)!.Value;
-            }
-            AddMultipleNotes(notes, notes[0].PositionCoord);
-        }
+        //     using var so_notes = SpanOwner<NoteModel>.Allocate(count);
+        //     var notes = so_notes.Span;
+        //     for (int i = 0; i < count; i++) {
+        //         var time = Mathf.Lerp(start, end, (float)(i + 1) / (count + 1));
+        //         var pos = _game.Grids.GetCurveTransformedPosition(time)!.Value; // Wont be null as CurveTimeInterval is not null
+        //         var note = notes[i] = Placer.ClonePlaceNotePrototype();
+        //         note.PositionCoord = new(pos, time);
+        //         if (applySize)
+        //             note.Size = _game.Grids.GetCurveTransformedValue(time, GridsManager.CurveApplyProperty.Size)!.Value;
+        //         if (applySpeed)
+        //             note.Speed = _game.Grids.GetCurveTransformedValue(time, GridsManager.CurveApplyProperty.Speed)!.Value;
+        //     }
+        //     AddMultipleNotes(notes, notes[0].PositionCoord);
+        // }
 
         #endregion
 

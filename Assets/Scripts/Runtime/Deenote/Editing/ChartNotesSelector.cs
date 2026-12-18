@@ -11,11 +11,11 @@ namespace Deenote.Editing
 {
     public class ChartNotesSelector
     {
-        private readonly ObservableList<NoteEditorModel> _selectedNotes = new();
-        private readonly ObservableList<WarningNoteEditorModel> _selectedWarningNotes = new();
+        private readonly BatchObservableList<NoteEditorModel> _selectedNotes = new();
+        private readonly BatchObservableList<WarningNoteEditorModel> _selectedWarningNotes = new();
 
-        public ObservableList<NoteEditorModel> SelectedNotes => _selectedNotes;
-        public ObservableList<WarningNoteEditorModel> SelectedWarningNotes => _selectedWarningNotes;
+        public BatchObservableList<NoteEditorModel> SelectedNotes => _selectedNotes;
+        public BatchObservableList<WarningNoteEditorModel> SelectedWarningNotes => _selectedWarningNotes;
 
         public ChartNotesSelector(ProjectManager2 projectManager)
         {
