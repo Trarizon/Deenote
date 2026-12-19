@@ -32,7 +32,7 @@ public sealed class EditingManager
         App.ProjectManager.RegisterPropertyChanged((s, e) =>
         {
             if (e.MatchAny(nameof(s.CurrentChart), nameof(s.CurrentProject)))
-                Grids.HideCurve();
+                Grids.Curve.Hide();
         });
 
         App.Current.SaveSystem.SavingConfigurations += SaveConfigurations;
@@ -41,18 +41,14 @@ public sealed class EditingManager
 
     private void SaveConfigurations(ConfigSerializer.ConfigRegistration configs)
     {
-        configs.Set("stage/grids/pos_grid_count", Grids.PositionGridCount);
-        configs.Set("stage/grids/pos_grid_visible", Grids.PositionGridVisible);
-        configs.Set("stage/grids/time_grid_count", Grids.TimeGridSubBeatCount);
-        configs.Set("stage/grids/time_grid_visible", Grids.TimeGridVisible);
+        configs.Set("stage/grids/pos_grid_count", Grids.PositionGrid.Count);
+        configs.Set("stage/grids/time_grid_count", Grids.TimeGrid.SubBeatCount);
     }
 
     private void LoadConfigurations(ConfigSerializer.ConfigReader configs)
     {
-        Grids.PositionGridCount = configs.GetInt32("stage/grids/pos_grid_count", 9);
-        Grids.PositionGridVisible = configs.GetBoolean("stage/grids/pos_grid_visible", true);
-        Grids.TimeGridSubBeatCount = configs.GetInt32("stage/grids/time_grid_count", 1);
-        Grids.TimeGridVisible = configs.GetBoolean("stage/grids/time_grid_visible", true);
+        Grids.PositionGrid.Count = configs.GetInt32("stage/grids/pos_grid_count", 9);
+        Grids.TimeGrid.SubBeatCount = configs.GetInt32("stage/grids/time_grid_count", 1);
     }
 
     // TODO: 不知道放哪，先放这

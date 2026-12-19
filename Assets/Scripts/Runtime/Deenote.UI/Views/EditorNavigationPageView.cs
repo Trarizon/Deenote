@@ -234,13 +234,13 @@ namespace Deenote.UI.Views
                     // Remove notes in between
                     MainSystem.StageChartEditor.RemoveNotes(MainSystem.StageChartEditor.Selector.SelectedNotes[1..^1]);
                 };
-                _disableCurveButton.Clicked += () => _editingManager.Grids.HideCurve();
+                _disableCurveButton.Clicked += () => _editingManager.Grids.Curve.Hide();
 
                 _fillCurveAmountInput.EditSubmitted += val =>
                 {
                     if (int.TryParse(val, out var ival)) {
                         _curveFillAmount = Mathf.Clamp(ival, MinCurveFillAmount, MaxCurveFillAmount);
-                        if (_editingManager.Grids.IsCurveOn) {
+                        if (_editingManager.Grids.Curve.IsEnabled) {
                             _fillCurveButton.IsInteractable = _curveFillAmount > 0;
                         }
                     }
@@ -258,11 +258,11 @@ namespace Deenote.UI.Views
                     MainSystem.StageChartEditor.AddNotesSnappingToCurve(_curveFillAmount, applyProps[..index]);
                 };
                 
-                _editingManager.Grids.RegisterPropertyChangedAndInvoke((s, e) =>
+                _editingManager.Grids.Curve.RegisterPropertyChangedAndInvoke((s, e) =>
                 {
-                    if (e.Match(nameof(s.IsCurveOn))) {
-                        _disableCurveButton.IsInteractable = s.IsCurveOn;
-                        _fillCurveButton.IsInteractable = s.IsCurveOn && _curveFillAmount > 0;
+                    if (e.Match(nameof(s.IsEnabled))) {
+                        _disableCurveButton.IsInteractable = s.IsEnabled;
+                        _fillCurveButton.IsInteractable = s.IsEnabled && _curveFillAmount > 0;
                     }
                 }).UnregisterWhenGameObjectDestroyed(this);
 
