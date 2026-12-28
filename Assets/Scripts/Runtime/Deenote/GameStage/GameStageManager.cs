@@ -23,7 +23,6 @@ namespace Deenote.GameStage
         private readonly ProjectManager2 _projectManager;
         private readonly GamePlayManager2 _gamePlayManager;
         private readonly StageNotesPlacer2 _notePlacer;
-        private readonly EditorGrids _editorGrids;
 
         public IGameStagePerspectiveViewPanel ForegroundViewPanel => _foreground;
         public GameStageThemeManager ThemeManager { get; }
@@ -45,17 +44,9 @@ namespace Deenote.GameStage
             _projectManager = projectManager;
             _gamePlayManager = gamePlayManager;
             _notePlacer = notePlacer;
-            _editorGrids = editorGrids;
 
             ThemeManager = new(appConfig.BuiltinStageThemes);
             GridsManager = new(this, gamePlayManager, editorGrids, getPlacingSpeed);
-            _editorGrids.RegisterPropertyChanged((s, e) =>
-            {
-                if (e.Match(nameof(s.TimeGridVisible)))
-                    PropertyChanged?.Invoke(this, nameof(IsTimeGridsVisible));
-                if (e.Match(nameof(s.PositionGridVisible)))
-                    PropertyChanged?.Invoke(this, nameof(IsPositionGridsVisible));
-            });
             NotesManager = new(this, gamePlayManager, projectManager);
 
 

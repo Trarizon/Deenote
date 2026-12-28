@@ -221,6 +221,8 @@ namespace Deenote.GameStage
                 configs.Set("stage/early_display_slow_notes", IsEarlyDisplaySlowNotes);
                 configs.Set("stage/warning_note_display", (int)WarningNoteVisibility);
 
+                configs.Set("stage/grids/time_grid_visible", IsTimeGridsVisible);
+                configs.Set("stage/grids/pos_grid_visible", IsPositionGridsVisible);
                 configs.Set("editor/indicator", IsIndicatorsVisible);
             };
             MainSystem.SaveSystem.LoadedConfigurations += configs =>
@@ -237,22 +239,32 @@ namespace Deenote.GameStage
                 IsEarlyDisplaySlowNotes = configs.GetBoolean("stage/early_display_slow_notes", false);
                 WarningNoteVisibility = (GameStageWarningNoteVisibility)configs.GetInt32("stage/warning_note_display", (int)GameStageWarningNoteVisibility.ShowNoteAndLine);
 
+                IsTimeGridsVisible = configs.GetBoolean("stage/grids/time_grid_visible", true);
+                IsPositionGridsVisible = configs.GetBoolean("stage/grids/pos_grid_visible", true);
                 IsIndicatorsVisible = configs.GetBoolean("editor/indicator", true);
             };
         }
 
         #region Grid Properties
 
+        private bool _timeGridsVisible_bf;
         public bool IsTimeGridsVisible
         {
-            get => _editorGrids.State.TimeGridVisible;
-            set => _editorGrids.TimeGridVisible = value;
+            get => _timeGridsVisible_bf;
+            set {
+                if (Utils.SetField(ref _timeGridsVisible_bf, value))
+                    PropertyChanged?.Invoke(this, nameof(IsTimeGridsVisible));
+            }
         }
 
+        private bool _positionGridsVisible_bf;
         public bool IsPositionGridsVisible
         {
-            get => _editorGrids.State.PositionGridVisible;
-            set => _editorGrids.PositionGridVisible = value;
+            get => _positionGridsVisible_bf;
+            set {
+                if (Utils.SetField(ref _positionGridsVisible_bf, value))
+                    PropertyChanged?.Invoke(this, nameof(IsPositionGridsVisible));
+            }
         }
 
         #endregion

@@ -7,20 +7,20 @@ namespace Deenote.Core.GamePlay
 {
     partial class GridsManager
     {
-        [Obsolete("Use App.EditingManager.Grids instead.")]
-        public bool IsCurveOn => _grids.IsCurveOn;
-        [Obsolete("Use App.EditingManager.Grids instead.")]
-        public (float Start, float End)? CurveTimeInterval => _grids.CurveTimeInterval;
-        [Obsolete("Use App.EditingManager.Grids instead.")]
+        [Obsolete("Use App.EditingManager.Grids.Curve instead.")]
+        public bool IsCurveOn => _grids.Curve.IsEnabled;
+        [Obsolete("Use App.EditingManager.Grids.Curve instead.")]
+        public (float Start, float End)? CurveTimeInterval => _grids.Curve.TimeInterval;
+        [Obsolete("Use App.EditingManager.Grids.Curve instead.")]
         public void InitializeCurve(ReadOnlySpan<NoteModel> interpolationNotes, CurveKind kind)
-            => _grids.InitializeCurve(interpolationNotes, (Deenote.Editing.Grids.CurveKind)kind);
-        [Obsolete("Use App.EditingManager.Grids instead.")]
+            => _grids.Curve.Initialize(interpolationNotes, (Deenote.Editing.Grids.CurveKind)kind);
+        [Obsolete("Use App.EditingManager.Grids.Curve instead.")]
         public float? GetCurveTransformedValue(float time, CurveApplyProperty property)
-            => _grids.GetCurveTransformedValue(time, (Deenote.Editing.Grids.CurveApplyProperty)property);
-        [Obsolete("Use App.EditingManager.Grids instead.")]
-        public float? GetCurveTransformedPosition(float time) => _grids.GetCurveTransformedPosition(time);
-        [Obsolete("Use App.EditingManager.Grids instead.")]
-        public void HideCurve() => _grids.HideCurve();
+            => _grids.Curve.GetValue(time, (Deenote.Editing.Grids.CurveApplyProperty)property);
+        [Obsolete("Use App.EditingManager.Grids.Curve instead.")]
+        public float? GetCurveTransformedPosition(float time) => _grids.Curve.GetPosition(time);
+        [Obsolete("Use App.EditingManager.Grids.Curve instead.")]
+        public void HideCurve() => _grids.Curve.Hide();
 
         public enum CurveKind
         {
