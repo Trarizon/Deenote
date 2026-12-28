@@ -1,5 +1,8 @@
 #nullable enable
 
+using Deenote.CoreB.Notification;
+using Deenote.Entities.Models;
+using System;
 using Deenote.Entities;
 using Deenote.Library;
 using System.Collections.Generic;
@@ -7,46 +10,46 @@ using UnityEngine;
 
 namespace Deenote.Editing.Grids
 {
-    public sealed partial class EditorGrids
+    public sealed class TimeGrid : INotifyPropertyChanged<TimeGrid>
     {
-        private const int TimeGridMaxSubBeatCount = 64;
-        private const float TimeGridMinEqualityThreshold = 1e-4f;
+        private readonly Func<ProjectModel?> _getProject;
+        private int _subBeatCount_bf;
+
+        internal TimeGrid(Func<ProjectModel?> getProject)
+        {
+            _getProject = getProject ?? throw new ArgumentNullException(nameof(getProject));
+        }
+
+        public event Action<TimeGrid, PropertyChangedEventArgs>? PropertyChanged;
+
+        private const int MaxSubBeatCount = 64;
+        private const float MinEqualityThreshold = 1e-4f;
 
         /// <summary>
         /// Range [0,64]
         /// </summary>
-        public int TimeGridSubBeatCount
+        public int SubBeatCount
         {
-            get => State.TimeGridSubBeatCountValue;
+            get => _subBeatCount_bf;
             set {
-                value = Mathf.Clamp(value, 0, TimeGridMaxSubBeatCount);
-                if (Utils.SetField(ref State.TimeGridSubBeatCountValue, value)) {
-                    NotifyChanged(nameof(TimeGridSubBeatCount));
+                value = Mathf.Clamp(value, 0, MaxSubBeatCount);
+                if (Utils.SetField(ref _subBeatCount_bf, value)) {
+                    PropertyChanged?.Invoke(this, nameof(SubBeatCount));
                 }
             }
         }
 
-        public bool TimeGridVisible
-        {
-            get => State.TimeGridVisibleValue;
-            set {
-                if (Utils.SetField(ref State.TimeGridVisibleValue, value)) {
-                    NotifyChanged(nameof(TimeGridVisible));
-                }
-            }
-        }
-
-        internal void CollectTimeGridLines(float currentTime, float appearTime, List<TimeGridLineData> lines)
+        internal void CollectLines(float currentTime, float appearTime, List<TimeGridLineData> lines)
         {
             lines.Clear();
             var project = _getProject();
-            if (project is null || !TimeGridVisible)
+            if (project is null)
                 return;
 
             var tempoIndex = project.GetTempoIndex(currentTime);
             if (tempoIndex < 0)
                 tempoIndex = 0;
-            float minSubBeatInterval = Tempo.MinBeatLineInterval / Mathf.Max(1, TimeGridSubBeatCount);
+            float minSubBeatInterval = Tempo.MinBeatLineInterval / Mathf.Max(1, SubBeatCount);
 
             for (; tempoIndex < project.Tempos.Length; tempoIndex++) {
                 if (!ProcessTempoAt(tempoIndex))
@@ -70,8 +73,8 @@ namespace Deenote.Editing.Grids
                         var kind = beatIndex == 0 ? TimeGridLineKind.TempoLine : TimeGridLineKind.BeatLine;
                         lines.Add(new TimeGridLineData(beatTime - currentTime, kind));
                     }
-                    for (int i = 1; i < TimeGridSubBeatCount; i++) {
-                        var subBeatTime = tempo.GetSubBeatTime(beatIndex + (float)i / TimeGridSubBeatCount);
+                    for (int i = 1; i < SubBeatCount; i++) {
+                        var subBeatTime = tempo.GetSubBeatTime(beatIndex + (float)i / SubBeatCount);
                         if (subBeatTime <= currentTime)
                             continue;
                         if (subBeatTime >= nextTime - minSubBeatInterval)
@@ -85,9 +88,9 @@ namespace Deenote.Editing.Grids
         }
 
         /// <returns><see langword="null"/> outside the grid or in a zero-BPM gap.</returns>
-        public float? GetNearestTimeGridTime(float time)
+        public float? GetNearest(float time)
         {
-            if (TimeGridSubBeatCount == 0)
+            if (SubBeatCount == 0)
                 return null;
 
             var project = _getProject();
@@ -107,7 +110,7 @@ namespace Deenote.Editing.Grids
             float prevBeatTime = tempo.GetBeatTime(beatIndex);
 
             float prevBeatDelta = time - prevBeatTime;
-            int subBeatIndex = Mathf.FloorToInt(prevBeatDelta * TimeGridSubBeatCount / tempo.BeatInterval);
+            int subBeatIndex = Mathf.FloorToInt(prevBeatDelta * SubBeatCount / tempo.BeatInterval);
 
             float prevSubBeatTime = GetPrevSubBeatTime();
             float nextSubBeatTime = GetNextSubBeatTime();
@@ -115,21 +118,21 @@ namespace Deenote.Editing.Grids
             // The final segment ends at its last drawn line, not at the audio boundary.
             if (tempoIndex == project.Tempos.Length - 1) {
                 float beatLimit = nextTempoTime - Tempo.MinBeatLineInterval;
-                float subBeatLimit = nextTempoTime - Tempo.MinBeatLineInterval / TimeGridSubBeatCount;
+                float subBeatLimit = nextTempoTime - Tempo.MinBeatLineInterval / SubBeatCount;
                 if (prevBeatTime >= beatLimit || prevSubBeatTime >= subBeatLimit)
                     return null;
 
-                float nextLimit = subBeatIndex + 1 >= TimeGridSubBeatCount ? beatLimit : subBeatLimit;
+                float nextLimit = subBeatIndex + 1 >= SubBeatCount ? beatLimit : subBeatLimit;
                 if (time > prevSubBeatTime && nextSubBeatTime >= nextLimit)
                     return null;
             }
 
             float GetPrevSubBeatTime()
             {
-                float prevSubBeatTime = tempo.GetSubBeatTime(beatIndex + (float)subBeatIndex / TimeGridSubBeatCount);
-                if (prevSubBeatTime > nextTempoTime - (Tempo.MinBeatLineInterval / TimeGridSubBeatCount)) {
+                float prevSubBeatTime = tempo.GetSubBeatTime(beatIndex + (float)subBeatIndex / SubBeatCount);
+                if (prevSubBeatTime > nextTempoTime - (Tempo.MinBeatLineInterval / SubBeatCount)) {
                     subBeatIndex--;
-                    return tempo.GetSubBeatTime(beatIndex + (float)subBeatIndex / TimeGridSubBeatCount);
+                    return tempo.GetSubBeatTime(beatIndex + (float)subBeatIndex / SubBeatCount);
                 }
                 return prevSubBeatTime;
             }
@@ -137,8 +140,8 @@ namespace Deenote.Editing.Grids
             float GetNextSubBeatTime()
             {
                 float nextSubBeatTime =
-                    tempo.GetSubBeatTime(beatIndex + (float)(subBeatIndex + 1) / TimeGridSubBeatCount);
-                if (nextSubBeatTime > nextTempoTime - (Tempo.MinBeatLineInterval / TimeGridSubBeatCount)) {
+                    tempo.GetSubBeatTime(beatIndex + (float)(subBeatIndex + 1) / SubBeatCount);
+                if (nextSubBeatTime > nextTempoTime - (Tempo.MinBeatLineInterval / SubBeatCount)) {
                     // Here next subBeatTime not rendered, so we use nextTempoTime
                     return nextTempoTime;
                 }
@@ -153,9 +156,9 @@ namespace Deenote.Editing.Grids
         // Optimize: Floor/CeilToNext...里有几个处理note与格线过近时的递归调用，疑似可以写成非递归，建议后续看看
 
         /// <returns><see langword="null"/> if given time is earlier than first tempo</returns>
-        public float? FloorToNearestNextTimeGridTime(float time)
+        public float? GetPrevious(float time)
         {
-            if (TimeGridSubBeatCount == 0)
+            if (SubBeatCount == 0)
                 return null;
 
             var project = _getProject();
@@ -169,8 +172,8 @@ namespace Deenote.Editing.Grids
             if (tempoIndex == project.Tempos.Length - 1 && tempo.Bpm == 0f)
                 return null;
 
-            if (time - tempo.StartTime <= TimeGridMinEqualityThreshold)
-                return FloorToNearestNextTimeGridTime(tempo.StartTime);
+            if (time - tempo.StartTime <= MinEqualityThreshold)
+                return GetPrevious(tempo.StartTime);
 
             Debug.Assert(tempo.GetCeilingBeatIndex(time) > 0);
 
@@ -184,36 +187,36 @@ namespace Deenote.Editing.Grids
                 prevBeatTime = tempo.GetBeatTime(prevBeatIndex);
             }
 
-            if (time - prevBeatTime <= TimeGridMinEqualityThreshold)
-                return FloorToNearestNextTimeGridTime(prevBeatTime);
+            if (time - prevBeatTime <= MinEqualityThreshold)
+                return GetPrevious(prevBeatTime);
 
             float prevBeatDelta = time - prevBeatTime;
-            int prevSubBeatIndex = Mathf.CeilToInt(prevBeatDelta * TimeGridSubBeatCount / tempo.BeatInterval) - 1;
-            float prevSubBeatTime = tempo.GetSubBeatTime(prevBeatIndex + (float)prevSubBeatIndex / TimeGridSubBeatCount);
+            int prevSubBeatIndex = Mathf.CeilToInt(prevBeatDelta * SubBeatCount / tempo.BeatInterval) - 1;
+            float prevSubBeatTime = tempo.GetSubBeatTime(prevBeatIndex + (float)prevSubBeatIndex / SubBeatCount);
 
             // Floating-point error handling
             if (Mathf.Approximately(prevSubBeatTime, time)) {
                 prevSubBeatIndex--;
-                prevSubBeatTime = tempo.GetSubBeatTime(prevBeatIndex + (float)prevSubBeatIndex / TimeGridSubBeatCount);
+                prevSubBeatTime = tempo.GetSubBeatTime(prevBeatIndex + (float)prevSubBeatIndex / SubBeatCount);
             }
 
-            if (time - prevSubBeatTime <= TimeGridMinEqualityThreshold)
-                return FloorToNearestNextTimeGridTime(prevSubBeatTime);
+            if (time - prevSubBeatTime <= MinEqualityThreshold)
+                return GetPrevious(prevSubBeatTime);
 
-            if (prevSubBeatTime > nextTempoTime - Tempo.MinBeatLineInterval / TimeGridSubBeatCount) {
+            if (prevSubBeatTime > nextTempoTime - Tempo.MinBeatLineInterval / SubBeatCount) {
                 // the diff of old and new prevSubBeatIndex should be minSubBeatLineInterval,
                 // so here we needn't while, maybe.
                 prevSubBeatIndex--;
-                prevSubBeatTime = tempo.GetSubBeatTime(prevBeatIndex + (float)prevSubBeatIndex / TimeGridSubBeatCount);
+                prevSubBeatTime = tempo.GetSubBeatTime(prevBeatIndex + (float)prevSubBeatIndex / SubBeatCount);
             }
 
             return prevSubBeatTime;
         }
 
         /// <returns><see langword="null"/> if given time is later than last line</returns>
-        public float? CeilToNearestNextTimeGridTime(float time)
+        public float? GetNext(float time)
         {
-            if (TimeGridSubBeatCount == 0)
+            if (SubBeatCount == 0)
                 return null;
 
             var project = _getProject();
@@ -230,10 +233,10 @@ namespace Deenote.Editing.Grids
 
             float nextTempoTime = project.GetNonOverflowTempoTime(tempoIndex + 1);
             // The final boundary is the audio end, not another tempo to search.
-            if (time >= nextTempoTime - TimeGridMinEqualityThreshold) {
+            if (time >= nextTempoTime - MinEqualityThreshold) {
                 if (tempoIndex + 1 == project.Tempos.Length)
                     return null;
-                return CeilToNearestNextTimeGridTime(nextTempoTime);
+                return GetNext(nextTempoTime);
             }
 
             int prevBeatIndex = tempo.GetBeatIndex(time);
@@ -246,24 +249,24 @@ namespace Deenote.Editing.Grids
             }
 
             // Skip the current beat within floating-point tolerance.
-            if (time >= nextBeatTime - TimeGridMinEqualityThreshold)
-                return CeilToNearestNextTimeGridTime(nextBeatTime);
+            if (time >= nextBeatTime - MinEqualityThreshold)
+                return GetNext(nextBeatTime);
             float prevBeatTime = tempo.GetBeatTime(prevBeatIndex);
 
             float prevBeatDelta = time - prevBeatTime;
-            int nextSubBeatIndex = Mathf.FloorToInt(prevBeatDelta * TimeGridSubBeatCount / tempo.BeatInterval) + 1;
-            float nextSubBeatTime = tempo.GetSubBeatTime(prevBeatIndex + (float)nextSubBeatIndex / TimeGridSubBeatCount);
+            int nextSubBeatIndex = Mathf.FloorToInt(prevBeatDelta * SubBeatCount / tempo.BeatInterval) + 1;
+            float nextSubBeatTime = tempo.GetSubBeatTime(prevBeatIndex + (float)nextSubBeatIndex / SubBeatCount);
 
             // Floating-point error handling
             if (Mathf.Approximately(nextSubBeatTime, time)) {
                 nextSubBeatIndex++;
-                nextSubBeatTime = tempo.GetSubBeatTime(prevBeatIndex + (float)nextSubBeatIndex / TimeGridSubBeatCount);
+                nextSubBeatTime = tempo.GetSubBeatTime(prevBeatIndex + (float)nextSubBeatIndex / SubBeatCount);
             }
 
-            if (time >= nextSubBeatTime - TimeGridMinEqualityThreshold)
-                return CeilToNearestNextTimeGridTime(nextSubBeatTime);
+            if (time >= nextSubBeatTime - MinEqualityThreshold)
+                return GetNext(nextSubBeatTime);
 
-            if (nextSubBeatTime > nextTempoTime - (Tempo.MinBeatLineInterval / TimeGridSubBeatCount)) {
+            if (nextSubBeatTime > nextTempoTime - (Tempo.MinBeatLineInterval / SubBeatCount)) {
                 // `time` is between an unrendered beatTime and nextTempoTime,
                 // so the next nearest grid is next Tempo
                 return nextTempoTime;

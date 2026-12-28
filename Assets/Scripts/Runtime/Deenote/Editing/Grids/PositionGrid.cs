@@ -1,5 +1,7 @@
 #nullable enable
 
+using Deenote.CoreB.Notification;
+using System;
 using Deenote.Entities;
 using Deenote.Library;
 using System.Collections.Generic;
@@ -7,33 +9,40 @@ using UnityEngine;
 
 namespace Deenote.Editing.Grids
 {
-    public sealed partial class EditorGrids
+    public sealed class PositionGrid : INotifyPropertyChanged<PositionGrid>
     {
-        public const int PositionGridMaxCount = 41;
-        private const float PositionGridMinEqualityThreshold = 1e-4f;
+        private PositionGridGenerationKind _generation_bf = PositionGridGenerationKind.ByKeyCount;
+        private int _count_bf;
+        private float _legacyOffset_bf;
+        private bool _legacyBorderVisible_bf;
 
-        public PositionGridGenerationKind PositionGridGeneration
+        public event Action<PositionGrid, PropertyChangedEventArgs>? PropertyChanged;
+
+        public const int MaxCount = 41;
+        private const float MinEqualityThreshold = 1e-4f;
+
+        public PositionGridGenerationKind Generation
         {
-            get => State.PositionGridGenerationValue;
+            get => _generation_bf;
             set {
-                if (Utils.SetField(ref State.PositionGridGenerationValue, value, out var oldValue)) {
+                if (Utils.SetField(ref _generation_bf, value, out var oldValue)) {
                     if (value is PositionGridGenerationKind.ByCountAndOffset) {
                         Debug.Assert(oldValue is PositionGridGenerationKind.ByKeyCount);
 
-                        switch (State.PositionGridCountValue) {
+                        switch (_count_bf) {
                             case < 2:
-                                State.PositionGridBorderVisibleValue = false;
-                                State.PositionGridOffsetValue = 0f;
+                                _legacyBorderVisible_bf = false;
+                                _legacyOffset_bf = 0f;
                                 break;
                             case 2:
-                                State.PositionGridBorderVisibleValue = true;
-                                State.PositionGridCountValue = 0;
-                                State.PositionGridOffsetValue = 0f;
+                                _legacyBorderVisible_bf = true;
+                                _count_bf = 0;
+                                _legacyOffset_bf = 0f;
                                 break;
                             case > 2:
-                                State.PositionGridBorderVisibleValue = true;
-                                State.PositionGridCountValue--;
-                                State.PositionGridOffsetValue = 2f / State.PositionGridCountValue;
+                                _legacyBorderVisible_bf = true;
+                                _count_bf--;
+                                _legacyOffset_bf = 2f / _count_bf;
                                 break;
                         }
                     }
@@ -41,10 +50,10 @@ namespace Deenote.Editing.Grids
                         Debug.Assert(value is PositionGridGenerationKind.ByKeyCount);
                         Debug.Assert(oldValue is PositionGridGenerationKind.ByCountAndOffset);
 
-                        if (State.PositionGridBorderVisibleValue)
-                            State.PositionGridCountValue = Mathf.Clamp(State.PositionGridCountValue + 1, 2, PositionGridMaxCount);
+                        if (_legacyBorderVisible_bf)
+                            _count_bf = Mathf.Clamp(_count_bf + 1, 2, MaxCount);
                     }
-                    NotifyChanged(nameof(PositionGridGeneration));
+                    PropertyChanged?.Invoke(this, nameof(Generation));
                 }
             }
         }
@@ -52,94 +61,81 @@ namespace Deenote.Editing.Grids
         /// <summary>
         /// Range [0,41]
         /// </summary>
-        public int PositionGridCount
+        public int Count
         {
-            get => State.PositionGridCountValue;
+            get => _count_bf;
             set {
-                value = Mathf.Clamp(value, 0, PositionGridMaxCount);
-                if (Utils.SetField(ref State.PositionGridCountValue, value)) {
-                    NotifyChanged(nameof(PositionGridCount));
-                }
-            }
-        }
-
-        public bool PositionGridVisible
-        {
-            get => State.PositionGridVisibleValue;
-            set {
-                if (Utils.SetField(ref State.PositionGridVisibleValue, value)) {
-                    NotifyChanged(nameof(PositionGridVisible));
+                value = Mathf.Clamp(value, 0, MaxCount);
+                if (Utils.SetField(ref _count_bf, value)) {
+                    PropertyChanged?.Invoke(this, nameof(Count));
                 }
             }
         }
 
         #region Legacy
 
-        public bool IsPositionGridBorderVisible_Legacy
+        public bool IsLegacyBorderVisible
         {
             get {
                 ValidateSettingKind(PositionGridGenerationKind.ByCountAndOffset);
-                return State.PositionGridBorderVisibleValue;
+                return _legacyBorderVisible_bf;
             }
             set {
                 ValidateSettingKind(PositionGridGenerationKind.ByCountAndOffset);
-                if (Utils.SetField(ref State.PositionGridBorderVisibleValue, value))
-                    NotifyChanged(nameof(IsPositionGridBorderVisible_Legacy));
+                if (Utils.SetField(ref _legacyBorderVisible_bf, value))
+                    PropertyChanged?.Invoke(this, nameof(IsLegacyBorderVisible));
             }
         }
 
-        public int PositionGridCount_Legacy
+        public int LegacyCount
         {
             get {
                 ValidateSettingKind(PositionGridGenerationKind.ByCountAndOffset);
-                return State.PositionGridCountValue;
+                return _count_bf;
             }
             set {
                 ValidateSettingKind(PositionGridGenerationKind.ByCountAndOffset);
 
-                value = Mathf.Clamp(value, 0, PositionGridMaxCount - 1);
-                if (Utils.SetField(ref State.PositionGridCountValue, value)) {
-                    NotifyChanged(nameof(PositionGridCount_Legacy));
+                value = Mathf.Clamp(value, 0, MaxCount - 1);
+                if (Utils.SetField(ref _count_bf, value)) {
+                    PropertyChanged?.Invoke(this, nameof(LegacyCount));
                 }
             }
         }
 
-        public float PositionGridOffset_Legacy
+        public float LegacyOffset
         {
             get {
                 ValidateSettingKind(PositionGridGenerationKind.ByCountAndOffset);
-                return State.PositionGridOffsetValue;
+                return _legacyOffset_bf;
             }
             set {
                 ValidateSettingKind(PositionGridGenerationKind.ByCountAndOffset);
 
                 value = Mathf.Clamp(value, -1f, 1f);
-                if (Utils.SetField(ref State.PositionGridOffsetValue, value)) {
-                    NotifyChanged(nameof(PositionGridOffset_Legacy));
+                if (Utils.SetField(ref _legacyOffset_bf, value)) {
+                    PropertyChanged?.Invoke(this, nameof(LegacyOffset));
                 }
             }
         }
 
         #endregion
 
-        internal void CollectPositionGridLines(List<PositionGridLineData> lines)
+        internal void CollectLines(List<PositionGridLineData> lines)
         {
             lines.Clear();
 
-            if (!PositionGridVisible)
-                return;
-
-            switch (PositionGridGeneration) {
+            switch (Generation) {
                 case PositionGridGenerationKind.ByCountAndOffset:
-                    for (int i = 0; i < PositionGridCount_Legacy; i++) {
-                        var pos = GetPositionGridPosition_Legacy(i);
+                    for (int i = 0; i < LegacyCount; i++) {
+                        var pos = GetLegacyPosition(i);
                         // An offset can put a grid line exactly on a border.
-                        if (IsPositionGridBorderVisible_Legacy &&
+                        if (IsLegacyBorderVisible &&
                             Mathf.Approximately(Mathf.Abs(pos), EntityArgs.StageMaxPosition))
                             continue;
                         lines.Add(new(pos, PositionGridKind.Default));
                     }
-                    if (IsPositionGridBorderVisible_Legacy) {
+                    if (IsLegacyBorderVisible) {
                         lines.Add(new(-EntityArgs.StageMaxPosition, PositionGridKind.Border));
                         lines.Add(new(EntityArgs.StageMaxPosition, PositionGridKind.Border));
                     }
@@ -156,7 +152,7 @@ namespace Deenote.Editing.Grids
 
             void ByKeyCount()
             {
-                switch (PositionGridCount) {
+                switch (Count) {
                     case <= 0:
                         break;
                     case 1: {
@@ -165,8 +161,8 @@ namespace Deenote.Editing.Grids
                     }
                     default: {
                         lines.Add(new(-EntityArgs.StageMaxPosition, PositionGridKind.Border));
-                        for (int i = 1; i < PositionGridCount - 1; i++) {
-                            float pos = GetPositionGridPosition(i);
+                        for (int i = 1; i < Count - 1; i++) {
+                            float pos = GetPosition(i);
                             lines.Add(new(pos, PositionGridKind.Default));
                         }
                         lines.Add(new(EntityArgs.StageMaxPosition, PositionGridKind.Border));
@@ -177,9 +173,9 @@ namespace Deenote.Editing.Grids
         }
 
         /// <returns><see langword="null"/> if grid count is 0</returns>
-        public float? GetNearestPositionGridPosition(float position)
+        public float? GetNearest(float position)
         {
-            return PositionGridGeneration switch {
+            return Generation switch {
                 PositionGridGenerationKind.ByCountAndOffset => ByLegacy(position),
                 PositionGridGenerationKind.ByKeyCount => ByKeyCount(position),
                 _ => throw new System.NotImplementedException(),
@@ -187,13 +183,13 @@ namespace Deenote.Editing.Grids
 
             float? ByLegacy(float position)
             {
-                if (PositionGridCount_Legacy == 0 && !IsPositionGridBorderVisible_Legacy)
+                if (LegacyCount == 0 && !IsLegacyBorderVisible)
                     return null;
 
                 float minDist = float.MaxValue;
                 float result = default;
-                for (int i = 0; i < PositionGridCount_Legacy; i++) {
-                    float gridPos = GetPositionGridPosition_Legacy(i);
+                for (int i = 0; i < LegacyCount; i++) {
+                    float gridPos = GetLegacyPosition(i);
                     float dist = Mathf.Abs(gridPos - position);
                     if (dist > minDist)
                         continue;
@@ -201,7 +197,7 @@ namespace Deenote.Editing.Grids
                     result = gridPos;
                 }
 
-                if (IsPositionGridBorderVisible_Legacy) {
+                if (IsLegacyBorderVisible) {
                     float dist = Mathf.Abs(position + EntityArgs.StageMaxPosition);
                     if (dist < minDist) {
                         minDist = dist;
@@ -217,12 +213,12 @@ namespace Deenote.Editing.Grids
 
             float? ByKeyCount(float position)
             {
-                if (PositionGridCount == 0)
+                if (Count == 0)
                     return null;
                 float minDist = float.MaxValue;
                 float result = default;
-                for (int i = 0; i < PositionGridCount; i++) {
-                    float gridPos = GetPositionGridPosition(i);
+                for (int i = 0; i < Count; i++) {
+                    float gridPos = GetPosition(i);
                     float dist = Mathf.Abs(gridPos - position);
                     if (minDist <= dist)
                         break;
@@ -233,9 +229,9 @@ namespace Deenote.Editing.Grids
             }
         }
 
-        public float? FloorToNearestNextPositionGridPosition(float position)
+        public float? GetPrevious(float position)
         {
-            return PositionGridGeneration switch {
+            return Generation switch {
                 PositionGridGenerationKind.ByCountAndOffset => ByLegacy(position),
                 PositionGridGenerationKind.ByKeyCount => ByKeyCount(position),
                 _ => throw new System.NotImplementedException(),
@@ -243,18 +239,18 @@ namespace Deenote.Editing.Grids
 
             float? ByLegacy(float position)
             {
-                if (PositionGridCount_Legacy == 0 && !IsPositionGridBorderVisible_Legacy)
+                if (LegacyCount == 0 && !IsLegacyBorderVisible)
                     return null;
 
                 float? result = default;
-                for (int i = 0; i < PositionGridCount_Legacy; i++) {
-                    float gridPos = GetPositionGridPosition_Legacy(i);
-                    if (position > gridPos + PositionGridMinEqualityThreshold &&
+                for (int i = 0; i < LegacyCount; i++) {
+                    float gridPos = GetLegacyPosition(i);
+                    if (position > gridPos + MinEqualityThreshold &&
                         (result is null || gridPos > result.Value))
                         result = gridPos;
                 }
 
-                if (result is null && IsPositionGridBorderVisible_Legacy && position > -EntityArgs.StageMaxPosition)
+                if (result is null && IsLegacyBorderVisible && position > -EntityArgs.StageMaxPosition)
                     result = -EntityArgs.StageMaxPosition;
 
                 return result;
@@ -262,26 +258,26 @@ namespace Deenote.Editing.Grids
 
             float? ByKeyCount(float position)
             {
-                if (PositionGridCount == 0)
+                if (Count == 0)
                     return null;
-                else if (PositionGridCount == 1) {
-                    var gridPos = GetPositionGridPosition(0);
+                else if (Count == 1) {
+                    var gridPos = GetPosition(0);
                     return position > gridPos ? gridPos : null;
                 }
 
-                for (int i = PositionGridCount - 1; i >= 0; i--) {
-                    float gridPos = GetPositionGridPosition(i);
-                    if (gridPos + PositionGridMinEqualityThreshold < position)
+                for (int i = Count - 1; i >= 0; i--) {
+                    float gridPos = GetPosition(i);
+                    if (gridPos + MinEqualityThreshold < position)
                         return gridPos;
                 }
-                Debug.Assert(position <= -EntityArgs.StageMaxPosition + PositionGridMinEqualityThreshold);
+                Debug.Assert(position <= -EntityArgs.StageMaxPosition + MinEqualityThreshold);
                 return position == -EntityArgs.StageMaxPosition ? null : -EntityArgs.StageMaxPosition;
             }
         }
 
-        public float? CeilToNearestNextPositionGridPosition(float position)
+        public float? GetNext(float position)
         {
-            return PositionGridGeneration switch {
+            return Generation switch {
                 PositionGridGenerationKind.ByCountAndOffset => ByLegacy(position),
                 PositionGridGenerationKind.ByKeyCount => ByKeyCount(position),
                 _ => throw new System.NotImplementedException(),
@@ -289,13 +285,13 @@ namespace Deenote.Editing.Grids
 
             float? ByLegacy(float position)
             {
-                if (PositionGridCount_Legacy == 0 && !IsPositionGridBorderVisible_Legacy)
+                if (LegacyCount == 0 && !IsLegacyBorderVisible)
                     return null;
 
                 float? result = default;
-                for (int i = 0; i < PositionGridCount_Legacy; i++) {
-                    float gridPos = GetPositionGridPosition_Legacy(i);
-                    if (position < gridPos - PositionGridMinEqualityThreshold) {
+                for (int i = 0; i < LegacyCount; i++) {
+                    float gridPos = GetLegacyPosition(i);
+                    if (position < gridPos - MinEqualityThreshold) {
                         if (result is { } res)
                             result = Mathf.Min(res, gridPos);
                         else
@@ -303,7 +299,7 @@ namespace Deenote.Editing.Grids
                     }
                 }
 
-                if (IsPositionGridBorderVisible_Legacy && position < EntityArgs.StageMaxPosition) {
+                if (IsLegacyBorderVisible && position < EntityArgs.StageMaxPosition) {
                     if (result is { } res)
                         result = Mathf.Min(res, EntityArgs.StageMaxPosition);
                     else
@@ -315,34 +311,34 @@ namespace Deenote.Editing.Grids
 
             float? ByKeyCount(float position)
             {
-                if (PositionGridCount == 0)
+                if (Count == 0)
                     return null;
-                else if (PositionGridCount == 1) {
-                    var gridPos = GetPositionGridPosition(0);
+                else if (Count == 1) {
+                    var gridPos = GetPosition(0);
                     return position < gridPos ? gridPos : null;
                 }
 
-                for (int i = 0; i < PositionGridCount; i++) {
-                    float gridPos = GetPositionGridPosition(i);
-                    if (gridPos - PositionGridMinEqualityThreshold > position)
+                for (int i = 0; i < Count; i++) {
+                    float gridPos = GetPosition(i);
+                    if (gridPos - MinEqualityThreshold > position)
                         return gridPos;
                 }
-                Debug.Assert(position >= EntityArgs.StageMaxPosition - PositionGridMinEqualityThreshold);
+                Debug.Assert(position >= EntityArgs.StageMaxPosition - MinEqualityThreshold);
                 return position == EntityArgs.StageMaxPosition ? null : EntityArgs.StageMaxPosition;
             }
         }
 
-        private float GetPositionGridPosition(int index)
+        private float GetPosition(int index)
         {
-            if (PositionGridCount == 1)
+            if (Count == 1)
                 return 0f;
-            return EntityArgs.StageMaxPositionWidth * ((float)index / (PositionGridCount - 1)) - EntityArgs.StageMaxPosition;
+            return EntityArgs.StageMaxPositionWidth * ((float)index / (Count - 1)) - EntityArgs.StageMaxPosition;
         }
 
-        private float GetPositionGridPosition_Legacy(int index)
+        private float GetLegacyPosition(int index)
         {
-            float result = (index + 0.5f) / PositionGridCount_Legacy * 4 - 2;
-            result += PositionGridOffset_Legacy;
+            float result = (index + 0.5f) / LegacyCount * 4 - 2;
+            result += LegacyOffset;
 
             if (result < -EntityArgs.StageMaxPosition)
                 result += EntityArgs.StageMaxPositionWidth;
@@ -353,7 +349,7 @@ namespace Deenote.Editing.Grids
 
         private void ValidateSettingKind(PositionGridGenerationKind kind)
         {
-            if (PositionGridGeneration != kind)
+            if (Generation != kind)
                 throw new System.InvalidOperationException($"Invalid setting kind, required {kind}");
         }
     }

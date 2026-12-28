@@ -51,14 +51,19 @@ namespace Deenote.GameStage.Grids
 
             var currentTime = _player.CurrentTime;
             var speed = _getPlacingSpeed();
-            var appearAhead = _stage.GetStageNoteAppearAheadTime(speed, applySpeedDiffSetting: true);
-            var activeAhead = _stage.GetStageNoteActiveAheadTime(speed, applySpeedDiffSetting: true);
 
             // Recalculate visible grids every frame, even when playback is paused.
-            _grids.CollectTimeGridLines(currentTime, currentTime + appearAhead, _timeLines);
-            _grids.CollectPositionGridLines(_positionLines);
-            SubmitTimeLines(collector, stage.GridLineConfig, speed);
-            SubmitPositionLines(collector, stage.GridLineConfig);
+            if (_stage.IsTimeGridsVisible) {
+                var appearAhead = _stage.GetStageNoteAppearAheadTime(speed, applySpeedDiffSetting: true);
+                _grids.TimeGrid.CollectLines(currentTime, currentTime + appearAhead, _timeLines);
+                SubmitTimeLines(collector, stage.GridLineConfig, speed);
+            }
+            if (_stage.IsPositionGridsVisible) {
+                _grids.PositionGrid.CollectLines(_positionLines);
+                SubmitPositionLines(collector, stage.GridLineConfig);
+            }
+
+            var activeAhead = _stage.GetStageNoteActiveAheadTime(speed, applySpeedDiffSetting: true);
             SubmitCurve(collector, stage.GridLineConfig, currentTime, activeAhead, speed);
         }
 
@@ -93,7 +98,7 @@ namespace Deenote.GameStage.Grids
         private void SubmitCurve(PerspectiveLinesRenderer.LineCollector collector, GridLineConfig config,
             float currentTime, float activeAhead, float speed)
         {
-            using var samples = _grids.SampleCurve(currentTime, currentTime + activeAhead);
+            using var samples = _grids.Curve.Sample(currentTime, currentTime + activeAhead);
             if (samples.Span.IsEmpty)
                 return;
 

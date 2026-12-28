@@ -298,7 +298,7 @@ namespace Deenote.Inputting
                     _editingManager.ChartEditor.EditNotesTime(chart,
                         _editingManager.NotesSelector.SelectedNotes.ToImmutableArray(),
                         _editingManager.NotesSelector.SelectedWarningNotes.ToImmutableArray(),
-                        t => _editingManager.Grids.FloorToNearestNextTimeGridTime(t) ?? t);
+                        t => _editingManager.Grids.TimeGrid.GetPrevious(t) ?? t);
                 }
             };
             actions.TimeIncByGrid.started += _ =>
@@ -307,7 +307,7 @@ namespace Deenote.Inputting
                     _editingManager.ChartEditor.EditNotesTime(chart,
                         _editingManager.NotesSelector.SelectedNotes.ToImmutableArray(),
                         _editingManager.NotesSelector.SelectedWarningNotes.ToImmutableArray(),
-                        t => _editingManager.Grids.CeilToNearestNextTimeGridTime(t) ?? t);
+                        t => _editingManager.Grids.TimeGrid.GetNext(t) ?? t);
                 }
             };
             actions.PositionLeft.started += _ =>
@@ -347,7 +347,7 @@ namespace Deenote.Inputting
                 if (_projectManager.CurrentChart is { } chart) {
                     _editingManager.ChartEditor.EditNotesPosition(chart,
                         _editingManager.NotesSelector.SelectedNotes.ToImmutableArray(),
-                        p => _editingManager.Grids.FloorToNearestNextPositionGridPosition(p) ?? p);
+                        p => _editingManager.Grids.PositionGrid.GetPrevious(p) ?? p);
                 }
             };
             actions.PositionRightByGrid.started += _ =>
@@ -355,7 +355,7 @@ namespace Deenote.Inputting
                 if (_projectManager.CurrentChart is { } chart) {
                     _editingManager.ChartEditor.EditNotesPosition(chart,
                         _editingManager.NotesSelector.SelectedNotes.ToImmutableArray(),
-                        p => _editingManager.Grids.CeilToNearestNextPositionGridPosition(p) ?? p);
+                        p => _editingManager.Grids.PositionGrid.GetNext(p) ?? p);
                 }
             };
             actions.PositionMirror.started += _ =>
@@ -515,7 +515,7 @@ namespace Deenote.Inputting
                 if (_projectManager.CurrentChart is { } chart) {
                     _editingManager.ChartEditor.EditNotesEndTime(chart,
                         _editingManager.NotesSelector.SelectedNotes.ToImmutableArray(),
-                        s => _editingManager.Grids.FloorToNearestNextTimeGridTime(s) ?? s);
+                        s => _editingManager.Grids.TimeGrid.GetPrevious(s) ?? s);
                 }
             };
             actions.DurationIncByGrid.started += _ =>
@@ -523,7 +523,7 @@ namespace Deenote.Inputting
                 if (_projectManager.CurrentChart is { } chart) {
                     _editingManager.ChartEditor.EditNotesEndTime(chart,
                         _editingManager.NotesSelector.SelectedNotes.ToImmutableArray(),
-                        s => _editingManager.Grids.CeilToNearestNextTimeGridTime(s) ?? s);
+                        s => _editingManager.Grids.TimeGrid.GetNext(s) ?? s);
                 }
             };
             actions.CreateHoldBetween.started += _ =>
