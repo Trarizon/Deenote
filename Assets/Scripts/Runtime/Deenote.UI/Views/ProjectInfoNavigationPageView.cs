@@ -6,6 +6,7 @@ using Deenote.Core.GamePlay;
 using Deenote.CoreB.Helpers;
 using Deenote.CoreB.Localization;
 using Deenote.CoreB.Notification;
+using Deenote.Editing;
 using Deenote.EditorModels;
 using Deenote.Entities;
 using Deenote.Entities.Models;
@@ -80,6 +81,7 @@ namespace Deenote.UI.Views
         private float _chartConcatMultiplier = 1f;
 
         private ProjectManager2 _projectManager;
+        private EditingManager _editingManager;
 
         private void Awake()
         {
@@ -88,6 +90,7 @@ namespace Deenote.UI.Views
             _rcts = new();
 
             _projectManager = App.ProjectManager;
+            _editingManager = App.EditingManager;
 
             #region Project
             {
@@ -303,7 +306,7 @@ namespace Deenote.UI.Views
                 };
                 _chartConcatLoadButton.Clicked += [Obsolete] async () =>
                 {
-                    if (!MainSystem.GamePlayManager.IsChartLoaded())
+                    if (_projectManager.CurrentChart is null)
                         return;
 
                 Reselect:
@@ -325,7 +328,7 @@ namespace Deenote.UI.Views
                         goto Reselect;
                     }
 
-                    MainSystem.StageChartEditor.ConcatNotes(chart, _chartConcatOffset, _chartConcatMultiplier);
+                    _editingManager.ChartEditor.ConcatNotes(_projectManager.CurrentChart!, new ChartEditorModel(chart), _chartConcatOffset, _chartConcatMultiplier);
                 };
             }
             #endregion

@@ -21,7 +21,7 @@ namespace Deenote.Editing.Grids
         {
             float snappedTime = snapTime ? TimeGrid.GetNearest(coord.Time) ?? coord.Time : coord.Time;
             float snappedPosition = snapPosition
-                ? Curve.GetPosition(snappedTime) ?? PositionGrid.GetNearest(coord.Position)
+                ? Curve.GetTransformedPosition(snappedTime) ?? PositionGrid.GetNearest(coord.Position)
                 ?? coord.Position : coord.Position;
             return NoteCoord.ClampPosition(snappedPosition, snappedTime);
         }

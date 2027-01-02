@@ -5,6 +5,7 @@ using Deenote.Core.Editing;
 using Deenote.Core.GamePlay;
 using Deenote.CoreB.Notification;
 using Deenote.Editing;
+using Deenote.Editing.Grids;
 using Deenote.Entities;
 using Deenote.GamePlay;
 using Deenote.GameStage;
@@ -15,6 +16,7 @@ using Deenote.Project;
 using Deenote.UIFramework.Controls;
 using System;
 using System.Collections.Immutable;
+using System.Linq;
 using UnityEngine;
 
 namespace Deenote.UI.Views
@@ -61,7 +63,7 @@ namespace Deenote.UI.Views
         private const int MaxCurveFillAmount = 256;
         private static readonly int[] _predefinedHorizontalGridCount = { 1, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64 };
 
-        private GridsManager.CurveKind _currentCurveKind;
+        private CurveKind _currentCurveKind;
         private int _curveFillAmount;
         private bool _curveAutoApplySize;
         private bool _curveAutoApplySpeed;
@@ -127,85 +129,82 @@ namespace Deenote.UI.Views
                     }
                 }).UnregisterWhenGameObjectDestroyed(this);
 
-                _soundedNoteModeToggle.IsCheckedChanged += val => MainSystem.StageChartEditor.Placer.PlaceSoundNoteByDefault = val;
-                _noteModeRadio.Checked += () => MainSystem.StageChartEditor.Placer.IsSpeedChangeWarningMode = false;
-                _speedWarningModeRadio.Checked += () => MainSystem.StageChartEditor.Placer.IsSpeedChangeWarningMode = true;
-                MainSystem.StageChartEditor.Placer.RegisterNotificationAndInvoke(
-                    StageNotePlacer.NotificationFlag.PlaceSoundNoteByDefault,
-                    placer => _soundedNoteModeToggle.SetIsCheckedWithoutNotify(placer.PlaceSoundNoteByDefault)
-                );
-                MainSystem.StageChartEditor.Placer.RegisterNotificationAndInvoke(
-                    StageNotePlacer.NotificationFlag.IsSpeedChangeWarningMode,
-                    placer =>
-                    {
-                        if (placer.IsSpeedChangeWarningMode)
+                _soundedNoteModeToggle.IsCheckedChanged += val => _editingManager.NotesPlacer.PlaceSoundedNote = val;
+                _noteModeRadio.Checked += () => _editingManager.NotesPlacer.PlaceSpeedWarningNote = false;
+                _speedWarningModeRadio.Checked += () => _editingManager.NotesPlacer.PlaceSpeedWarningNote = true;
+                _editingManager.NotesPlacer.RegisterPropertyChangedAndInvoke((s, e) =>
+                {
+                    if (e.Match(nameof(s.PlaceSoundedNote))) {
+                        _soundedNoteModeToggle.SetIsCheckedWithoutNotify(s.PlaceSoundedNote);
+                    }
+                    if (e.Match(nameof(s.PlaceSpeedWarningNote))) {
+                        if (s.PlaceSpeedWarningNote)
                             _speedWarningModeRadio.SetCheckedWithoutNotify();
                         else
                             _noteModeRadio.SetCheckedWithoutNotify();
                     }
-                );
+                }).UnregisterWhenGameObjectDestroyed(this);
             }
 
             // Grids
             {
-                void SyncHorizontal(GridsManager grids)
+                void SyncHorizontal(int subdivisionCount)
                 {
-                    var value = grids.TimeGridSubBeatCount;
-                    _horizontalGridCountInput.SetValueWithoutNotify(value.ToString());
-                    _horizontalGridCountDecButton.gameObject.SetActive(value > _predefinedHorizontalGridCount[0]);
-                    _horizontalGridCountIncButton.gameObject.SetActive(value < _predefinedHorizontalGridCount[^1]);
+                    _horizontalGridCountInput.SetValueWithoutNotify(subdivisionCount.ToString());
+                    _horizontalGridCountDecButton.gameObject.SetActive(subdivisionCount > _predefinedHorizontalGridCount[0]);
+                    _horizontalGridCountIncButton.gameObject.SetActive(subdivisionCount < _predefinedHorizontalGridCount[^1]);
                 }
 
-                void SyncVertical(GridsManager grids)
+                void SyncVertical(int subdivisionCount)
                 {
-                    var value = grids.PositionGridCount;
-                    _verticalGridCountInput.SetValueWithoutNotify(value.ToString());
+                    _verticalGridCountInput.SetValueWithoutNotify(subdivisionCount.ToString());
                 }
 
                 _horizontalGridCountInput.EditSubmitted += val =>
                 {
                     if (int.TryParse(val, out var ival))
-                        MainSystem.GamePlayManager.Grids.TimeGridSubBeatCount = ival;
-                    SyncHorizontal(MainSystem.GamePlayManager.Grids);
+                        _editingManager.Grids.TimeGrid.SubBeatCount = ival;
+                    SyncHorizontal(_editingManager.Grids.TimeGrid.SubBeatCount);
                 };
-                MainSystem.GamePlayManager.Grids.RegisterNotificationAndInvoke(
-                    GridsManager.NotificationFlag.TimeGridSubBeatCountChanged,
-                    SyncHorizontal);
-
+                _editingManager.Grids.TimeGrid.RegisterPropertyChangedAndInvoke((s, e) =>
+                {
+                    if (e.Match(nameof(s.SubBeatCount)))
+                        SyncHorizontal(_editingManager.Grids.TimeGrid.SubBeatCount);
+                }).UnregisterWhenGameObjectDestroyed(this);
                 _verticalGridCountInput.EditSubmitted += val =>
                 {
                     if (int.TryParse(val, out var ival))
-                        MainSystem.GamePlayManager.Grids.PositionGridCount = ival;
-                    SyncVertical(MainSystem.GamePlayManager.Grids);
+                        _editingManager.Grids.PositionGrid.Count = ival;
+                    SyncVertical(_editingManager.Grids.PositionGrid.Count);
                 };
-                MainSystem.GamePlayManager.Grids.RegisterNotificationAndInvoke(
-                    GridsManager.NotificationFlag.PositionGridChanged,
-                    SyncVertical);
+                _editingManager.Grids.PositionGrid.RegisterPropertyChangedAndInvoke((s, e) =>
+                {
+                    if (e.Match(nameof(s.Count)))
+                        SyncVertical(_editingManager.Grids.PositionGrid.Count);
+                }).UnregisterWhenGameObjectDestroyed(this);
 
                 _horizontalGridCountDecButton.Clicked += () =>
                 {
-                    var index = _predefinedHorizontalGridCount.AsSpan().FindLowerBoundIndex(MainSystem.GamePlayManager.Grids.TimeGridSubBeatCount);
+                    var index = _predefinedHorizontalGridCount.AsSpan().FindLowerBoundIndex(_editingManager.Grids.TimeGrid.SubBeatCount);
                     if (index == 0) return;
-                    MainSystem.GamePlayManager.Grids.TimeGridSubBeatCount = _predefinedHorizontalGridCount[index - 1];
+                    _editingManager.Grids.TimeGrid.SubBeatCount = _predefinedHorizontalGridCount[index - 1];
                 };
                 _horizontalGridCountIncButton.Clicked += () =>
                 {
-                    var index = _predefinedHorizontalGridCount.AsSpan().FindUpperBoundIndex(MainSystem.GamePlayManager.Grids.TimeGridSubBeatCount);
+                    var index = _predefinedHorizontalGridCount.AsSpan().FindUpperBoundIndex(_editingManager.Grids.TimeGrid.SubBeatCount);
                     if (index >= _predefinedHorizontalGridCount.Length) return;
-                    MainSystem.GamePlayManager.Grids.TimeGridSubBeatCount = _predefinedHorizontalGridCount[index];
+                    _editingManager.Grids.TimeGrid.SubBeatCount = _predefinedHorizontalGridCount[index];
                 };
 
-                _horizontalGridSnapToggle.IsCheckedChanged += val => MainSystem.StageChartEditor.Placer.SnapToTimeGrid = val;
-                MainSystem.StageChartEditor.Placer.RegisterNotificationAndInvoke(
-                    StageNotePlacer.NotificationFlag.SnapToTimeGrid,
-                    placer => _horizontalGridSnapToggle.SetIsCheckedWithoutNotify(placer.SnapToTimeGrid));
-
-
-                _verticalGridSnapToggle.IsCheckedChanged += val => MainSystem.StageChartEditor.Placer.SnapToPositionGrid = val;
-                MainSystem.StageChartEditor.Placer.RegisterNotificationAndInvoke(
-                    StageNotePlacer.NotificationFlag.SnapToPositionGrid,
-                    placer => _verticalGridSnapToggle.SetIsCheckedWithoutNotify(placer.SnapToPositionGrid));
-
+                _horizontalGridSnapToggle.IsCheckedChanged += val => _editingManager.NotesPlacer.SnapToTimeGrids = val;
+                _verticalGridSnapToggle.IsCheckedChanged += val => _editingManager.NotesPlacer.SnapToPositionGrids = val;
+                _editingManager.NotesPlacer.RegisterPropertyChangedAndInvoke((s, e) =>
+                {
+                    if (e.Match(nameof(s.SnapToTimeGrids)))
+                        _horizontalGridSnapToggle.SetIsCheckedWithoutNotify(s.SnapToTimeGrids);
+                    if (e.Match(nameof(s.SnapToPositionGrids)))
+                        _verticalGridSnapToggle.SetIsCheckedWithoutNotify(s.SnapToPositionGrids);
+                }).UnregisterWhenGameObjectDestroyed(this);
 
                 // Stage
 
@@ -225,15 +224,15 @@ namespace Deenote.UI.Views
 
             // Curves
             {
-                void SyncCurveFillAmount(GridsManager grids) => _fillCurveAmountInput.SetValueWithoutNotify(_curveFillAmount.ToString());
-
-                _linearCurveRadio.Checked += () => _currentCurveKind = GridsManager.CurveKind.Linear;
-                _cubicCurveRadio.Checked += () => _currentCurveKind = GridsManager.CurveKind.Cubic;
+                _linearCurveRadio.Checked += () => _currentCurveKind = CurveKind.Linear;
+                _cubicCurveRadio.Checked += () => _currentCurveKind = CurveKind.Cubic;
                 _generateCurveButton.Clicked += () =>
                 {
-                    MainSystem.GamePlayManager.Grids.InitializeCurve(MainSystem.StageChartEditor.Selector.SelectedNotes, _currentCurveKind);
+                    _editingManager.Grids.Curve.Initialize(_editingManager.NotesSelector.SelectedNotes, _currentCurveKind);
                     // Remove notes in between
-                    MainSystem.StageChartEditor.RemoveNotes(MainSystem.StageChartEditor.Selector.SelectedNotes[1..^1]);
+                    _editingManager.ChartEditor.RemoveNotes(
+                        _projectManager.CurrentChart!,
+                        _editingManager.NotesSelector.SelectedNotes.Take(1..^1).ToImmutableArray());
                 };
                 _disableCurveButton.Clicked += () => _editingManager.Grids.Curve.Hide();
 
@@ -245,7 +244,7 @@ namespace Deenote.UI.Views
                             _fillCurveButton.IsInteractable = _curveFillAmount > 0;
                         }
                     }
-                    SyncCurveFillAmount(MainSystem.GamePlayManager.Grids);
+                    _fillCurveAmountInput.SetValueWithoutNotify(_curveFillAmount.ToString());
                 };
                 _fillCurveButton.Clicked += () =>
                 {
@@ -261,7 +260,7 @@ namespace Deenote.UI.Views
 
                     _editingManager.ChartEditor.AddNotesSnappingToCurve(_projectManager.CurrentChart!, _editingManager.NotesPlacer.MetaPrototype, _curveFillAmount, applyProps[..index]);
                 };
-                
+
                 _editingManager.Grids.Curve.RegisterPropertyChangedAndInvoke((s, e) =>
                 {
                     if (e.Match(nameof(s.IsEnabled))) {

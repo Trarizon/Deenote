@@ -57,7 +57,6 @@ namespace Deenote.GameStage
                     PropertyChanged?.Invoke(this, nameof(GameStage));
 
                     if (s.CurrentStage is { } stage) {
-                        MainSystem.GamePlayManager.OnStageLoaded(stage);
                         OnGameStageLoaded(stage);
 
                         stage.OnInstantiate(this);

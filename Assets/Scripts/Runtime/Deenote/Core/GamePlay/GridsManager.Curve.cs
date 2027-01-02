@@ -13,12 +13,12 @@ namespace Deenote.Core.GamePlay
         public (float Start, float End)? CurveTimeInterval => _grids.Curve.TimeInterval;
         [Obsolete("Use App.EditingManager.Grids.Curve instead.")]
         public void InitializeCurve(ReadOnlySpan<NoteModel> interpolationNotes, CurveKind kind)
-            => _grids.Curve.Initialize(interpolationNotes, (Deenote.Editing.Grids.CurveKind)kind);
+            => _grids.Curve.Initialize(default, (Deenote.Editing.Grids.CurveKind)kind);
         [Obsolete("Use App.EditingManager.Grids.Curve instead.")]
         public float? GetCurveTransformedValue(float time, CurveApplyProperty property)
-            => _grids.Curve.GetValue(time, (Deenote.Editing.Grids.CurveApplyProperty)property);
+            => _grids.Curve.GetTransformedValue(time, (Deenote.Editing.Grids.CurveApplyProperty)property);
         [Obsolete("Use App.EditingManager.Grids.Curve instead.")]
-        public float? GetCurveTransformedPosition(float time) => _grids.Curve.GetPosition(time);
+        public float? GetCurveTransformedPosition(float time) => _grids.Curve.GetTransformedPosition(time);
         [Obsolete("Use App.EditingManager.Grids.Curve instead.")]
         public void HideCurve() => _grids.Curve.Hide();
 

@@ -1,5 +1,6 @@
 using Deenote.Core;
 using Deenote.EditorModels.Comparisons;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 
@@ -7,6 +8,24 @@ namespace Deenote.EditorModels
 {
     public static partial class NoteHelpers
     {
+        public static bool HasSameSounds(IReadOnlyList<NoteEditorModel> notes)
+        {
+            var first = notes[0].Sounds;
+
+            for (int i = 1; i < notes.Count; i++) {
+                var sounds = notes[i].Sounds;
+                if (first.Count != sounds.Count)
+                    return false;
+
+                for (int j = 0; j < sounds.Count; j++) {
+                    if (first[j] != sounds[j])
+                        return false;
+                }
+            }
+            return true;
+
+        }
+
         [Conditional("DEBUG")]
         internal static void AssertValidChart(ChartEditorModel chart)
         {

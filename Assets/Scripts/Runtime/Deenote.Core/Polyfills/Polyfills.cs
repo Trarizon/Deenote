@@ -1,5 +1,7 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Deenote
 {
@@ -17,6 +19,22 @@ namespace Deenote
             }
             count = 0;
             return false;
+        }
+
+        public static IEnumerable<T> Take<T>(this IEnumerable<T> source, Range range)
+        {
+            var start = range.Start;
+            if (start.IsFromEnd)
+                source = source.TakeLast(start.Value);
+            else
+                source = source.Skip(start.Value);
+
+            var end = range.End;
+            if (end.IsFromEnd)
+                source = source.SkipLast(end.Value);
+            else
+                source = source.Take(end.Value);
+            return source;
         }
     }
 }

@@ -79,7 +79,7 @@ namespace Deenote.Core.GamePlay
 
         private void Awake()
         {
-            _gridsManager = new GridsManager(this, MainSystem.StageChartEditor);
+            // _gridsManager = new GridsManager(this, MainSystem.StageChartEditor);
             // _pianoSoundPlayer = new StagePianoSoundPlayer(MainSystem.PianoSoundSource);
             _notesManager = new NotesManager(this);
             // _speedChangeWarningsManager = new SpeedChangeWarningsManager(this);

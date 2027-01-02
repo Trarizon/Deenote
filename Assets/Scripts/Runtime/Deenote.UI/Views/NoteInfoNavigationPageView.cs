@@ -20,6 +20,7 @@ using Deenote.CoreB;
 using System.Collections.Immutable;
 using System.Collections.ObjectModel;
 using Deenote.CoreB.Notification.Collections;
+using System.Linq;
 
 namespace Deenote.UI.Views
 {
@@ -249,7 +250,7 @@ namespace Deenote.UI.Views
 
             MainSystem.StageChartEditor.RegisterNotificationAndInvoke(
                 StageChartEditor.NotificationFlag.NoteSounds,
-                editor => NotifyMultiSoundsChanged(editor.Selector.SelectedNotes));
+                editor => NotifyMultiSoundsChanged(editor.Selector.SelectedNotes.ToArray().Select(NoteEditorModel.FromData).ToArray()));
 
             #endregion
 
@@ -293,7 +294,7 @@ namespace Deenote.UI.Views
                         _noteHeaderText.SetLocalizedText(NoteNonSelectedHeader);
                         SetControlsActive(false);
                         _speedToPlaceSpeedButton.IsInteractable = false;
-                        NotifyMultiSoundsChanged(notes);
+                        NotifyMultiSoundsChanged(notes.ToArray().Select(NoteEditorModel.FromData).ToArray());
                         break;
                     case 1:
                         _noteHeaderText.SetLocalizedText(NoteSelectedHeader, "1");
@@ -319,11 +320,11 @@ namespace Deenote.UI.Views
                         SyncFloatInput(_speedInput, note.Speed);
                         _selectedNotesSpeed = note.Speed;
                         _speedToPlaceSpeedButton.IsInteractable = true;
-                        NotifyMultiSoundsChanged(notes);
+                        NotifyMultiSoundsChanged(notes.ToArray().Select(NoteEditorModel.FromData).ToArray());
                         SyncFloatInput(_shiftInput, note.Shift);
                         _eventIdInput.SetValueWithoutNotify(note.EventId);
                         _vibrateCheckBox.SetValueWithoutNotify(note.Vibrate);
-                        MainSystem.StageChartEditor.Placer.IsSpeedChangeWarningMode = false;
+                        _editingManager.NotesPlacer.PlaceSpeedWarningNote=false;
                         break;
                     default:
                         _noteHeaderText.SetLocalizedText(NoteSelectedHeader, notes.Length.ToString());
@@ -334,11 +335,11 @@ namespace Deenote.UI.Views
                         NotifyMultiFloatValueChanged(_durationInput, notes, n => n.Duration);
                         NotifyMultiKindChanged(notes);
                         // NotifyMultiSpeedValueChanged(notes);
-                        NotifyMultiSoundsChanged(notes);
+                        NotifyMultiSoundsChanged(notes.ToArray().Select(NoteEditorModel.FromData).ToArray());
                         NotifyMultiFloatValueChanged(_shiftInput, notes, n => n.Shift);
                         // NotifyMultiEventIdChanged(notes);
                         // NotifyMultiBoolValueChanged(_vibrateCheckBox, notes, n => n.Vibrate);
-                        MainSystem.StageChartEditor.Placer.IsSpeedChangeWarningMode = false;
+                        _editingManager.NotesPlacer.PlaceSpeedWarningNote=false;
                         break;
                 }
             }
@@ -352,7 +353,7 @@ namespace Deenote.UI.Views
                 _linkAsHoldButton.IsInteractable = false;
                 _speedToPlaceSpeedButton.IsInteractable = false;
                 SetControlsActive(false);
-                MainSystem.StageChartEditor.Placer.IsSpeedChangeWarningMode = true;
+                _editingManager.NotesPlacer.PlaceSpeedWarningNote=true;
             }
 
             void SetControlsActive(bool active)
@@ -471,9 +472,9 @@ namespace Deenote.UI.Views
             }
         }
 
-        private void NotifyMultiSoundsChanged(ReadOnlySpan<NoteModel> notes)
+        private void NotifyMultiSoundsChanged(IReadOnlyList<NoteEditorModel> notes)
         {
-            switch (notes.Length) {
+            switch (notes.Count) {
                 case 0:
                     _soundsButton.Text.SetRawText(NoSoundButtonText);
                     _soundsQuickAddRemoveButton.IsInteractable = false;
@@ -487,7 +488,7 @@ namespace Deenote.UI.Views
                 }
                 default: {
                     _soundsQuickAddRemoveButton.IsInteractable = true;
-                    if (NoteModel.HasSameSounds(notes)) {
+                    if (NoteHelpers.HasSameSounds(notes)) {
                         var sounds = notes[0].Sounds.AsSpan();
                         _soundsButton.Text.SetRawText(GetSoundsDisplayText(sounds));
                         SetSoundsQuickActionButton(sounds.Length > 0);

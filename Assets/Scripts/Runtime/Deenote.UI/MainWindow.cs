@@ -89,7 +89,7 @@ namespace Deenote.UI
 #else
             _instance = instance;
 #endif
-            _pianoSoundPlayer = new(MainSystem.PianoSoundSource);
+            _pianoSoundPlayer = new(App.Current.PianoSoundSource);
 
             MainSystem.SaveSystem.SavingConfigurations += configs =>
             {

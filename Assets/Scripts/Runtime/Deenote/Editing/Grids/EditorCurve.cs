@@ -6,6 +6,10 @@ using Deenote.Entities;
 using Deenote.Entities.Comparisons;
 using Deenote.Entities.Models;
 using System;
+using Deenote.EditorModels;
+using Deenote.Core;
+using Deenote.EditorModels.Comparisons;
+using System.Collections.Generic;
 
 namespace Deenote.Editing.Grids
 {
@@ -21,16 +25,16 @@ namespace Deenote.Editing.Grids
         public (float Start, float End)? TimeInterval => _positionCurveData is { } curve
             ? (curve.MinX, curve.MaxX) : null;
 
-        public void Initialize(ReadOnlySpan<NoteModel> interpolationNotes, CurveKind kind)
+        public void Initialize(IReadOnlyList<NoteEditorModel> interpolationNotes, CurveKind kind)
         {
-            NodeTimeComparer.AssertInOrder(interpolationNotes);
-            if (interpolationNotes.Length < 2) {
+            Asserts.InOrder(interpolationNotes, ModelComparers.TimeUnique);
+            if (interpolationNotes.Count < 2) {
                 Hide();
                 return;
             }
 
             // A curve must have a single value at each time. Chords cannot form a segment.
-            for (int i = 1; i < interpolationNotes.Length; i++) {
+            for (int i = 1; i < interpolationNotes.Count; i++) {
                 if (interpolationNotes[i].Time <= interpolationNotes[i - 1].Time) {
                     Hide();
                     return;
@@ -46,7 +50,7 @@ namespace Deenote.Editing.Grids
                 PropertyChanged?.Invoke(this, nameof(IsEnabled));
             PropertyChanged?.Invoke(this, nameof(TimeInterval));
 
-            CurveLineData CreateCurve(ReadOnlySpan<NoteModel> notes, Func<NoteModel, float> selector)
+            CurveLineData CreateCurve(IReadOnlyList<NoteEditorModel> notes, Func<NoteEditorModel, float> selector)
                 => kind switch {
                     CurveKind.Cubic => CurveLineData.Cubic(notes, selector),
                     CurveKind.Linear => CurveLineData.Linear(notes, selector),
@@ -54,14 +58,14 @@ namespace Deenote.Editing.Grids
                 };
         }
 
-        public float? GetValue(float time, CurveApplyProperty property)
+        public float? GetTransformedValue(float time, CurveApplyProperty property)
             => property switch {
                 CurveApplyProperty.Size => _sizeCurveData?.GetValue(time),
                 CurveApplyProperty.Speed => _speedCurveData?.GetValue(time),
                 _ => throw new InvalidOperationException("Unsupported property"),
             };
 
-        public float? GetPosition(float time) => _positionCurveData?.GetValue(time);
+        public float? GetTransformedPosition(float time) => _positionCurveData?.GetValue(time);
 
         public void Hide()
         {

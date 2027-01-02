@@ -37,8 +37,7 @@ namespace Deenote
 
         public ProjectAutoSaveTrigger ProjectAutoSaveTrigger { get; private set; }
 
-        public StagePianoSoundPlayer PianoSoundPlayer;
-        public HitSoundSource HitSoundPlayer;
+        public PianoSoundSource PianoSoundSource { get; private set; }
 
         private InputInterpreter _inputInterpreter;
 
@@ -57,6 +56,7 @@ namespace Deenote
             Current = new App();
             Application.Current = Current;
             Current.Configs = appGlobalConfigs;
+            Current.PianoSoundSource = pianoSoundSource;
 
             var environment = new EnvironmentContext();
             Current._environment = environment;
@@ -70,7 +70,7 @@ namespace Deenote
             var notesSelector = new ChartNotesSelector(Current._projectManager);
             var grids = new EditorGrids(() => Current._projectManager.CurrentProject);
             var operationMemento = new OperationMemento2();
-            var chartEditor = new ChartEditor(operationMemento, notesSelector);
+            var chartEditor = new ChartEditor(operationMemento, notesSelector, grids);
             var notesPlacer = new StageNotesPlacer2(projMgr, Current._gamePlayerManager, chartEditor, grids);
 
             Current._gameStageManager = new GameStageManager(
@@ -86,10 +86,6 @@ namespace Deenote
             Current._editingManager = new EditingManager(notesSelector, dragSelector, notesPlacer, grids, operationMemento, chartEditor);
 
             Current.ProjectAutoSaveTrigger = new ProjectAutoSaveTrigger();
-
-            var stagePianoSoundPlayer = new StagePianoSoundPlayer(pianoSoundSource);
-            Current.PianoSoundPlayer = stagePianoSoundPlayer;
-            // Current.HitSoundPlayer = hitSoundPlayer;
 
             Current._inputInterpreter = new InputInterpreter(
                 Current._gamePlayerManager,

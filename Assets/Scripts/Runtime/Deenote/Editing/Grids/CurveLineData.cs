@@ -1,8 +1,10 @@
 #nullable enable
 using CommunityToolkit.HighPerformance.Buffers;
+using Deenote.EditorModels;
 using Deenote.Entities;
 using Deenote.Entities.Models;
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Deenote.Editing.Grids
@@ -29,16 +31,17 @@ namespace Deenote.Editing.Grids
             d = new double[pointCount - 1];
         }
 
-        public static CurveLineData Linear(ReadOnlySpan<NoteModel> interpolationNotes, Func<NoteModel, float> valueSelector)
+        public static CurveLineData Linear<T>(IReadOnlyList<T> interpolationNotes, Func<T, float> valueSelector)
+            where T : ITimeLocatable
         {
-            var curve = new CurveLineData(interpolationNotes.Length);
+            var curve = new CurveLineData(interpolationNotes.Count);
 
-            for (int i = 0; i < interpolationNotes.Length; i++) {
+            for (int i = 0; i < interpolationNotes.Count; i++) {
                 var note = interpolationNotes[i];
                 curve.x[i] = note.Time;
                 curve.a[i] = valueSelector.Invoke(note);
             }
-            for (int i = 0; i < interpolationNotes.Length - 1; i++) {
+            for (int i = 0; i < interpolationNotes.Count - 1; i++) {
                 curve.b[i] = (curve.a[i + 1] - curve.a[i]) / (curve.x[i + 1] - curve.x[i]);
             }
             Array.Clear(curve.c, 0, curve.c.Length);
@@ -47,9 +50,10 @@ namespace Deenote.Editing.Grids
             return curve;
         }
 
-        public static CurveLineData Cubic(ReadOnlySpan<NoteModel> interpolationNotes, Func<NoteModel, float> valueSelector)
+        public static CurveLineData Cubic<T>(IReadOnlyList<T> interpolationNotes, Func<T, float> valueSelector)
+            where T : ITimeLocatable
         {
-            var curve = new CurveLineData(interpolationNotes.Length);
+            var curve = new CurveLineData(interpolationNotes.Count);
 
             var x = curve.x.AsSpan();
             var a = curve.a.AsSpan();
@@ -57,7 +61,7 @@ namespace Deenote.Editing.Grids
             var c = curve.c.AsSpan();
             var d = curve.d.AsSpan();
 
-            int count = interpolationNotes.Length;
+            int count = interpolationNotes.Count;
 
             for (int i = 0; i < count; i++) {
                 x[i] = interpolationNotes[i].Time;

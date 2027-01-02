@@ -20,11 +20,13 @@ namespace Deenote.Editing
 
         private OperationMemento2 _operations;
         private ChartNotesSelector _notesSelector;
+        private EditorGrids _grids;
 
-        internal ChartEditor(OperationMemento2 operations, ChartNotesSelector notesSelector)
+        internal ChartEditor(OperationMemento2 operations, ChartNotesSelector notesSelector, EditorGrids grids)
         {
             _operations = operations;
             _notesSelector = notesSelector;
+            _grids = grids;
         }
 
         #region Add / Remove
@@ -68,6 +70,8 @@ namespace Deenote.Editing
 
         public void RemoveNote(ChartEditorModel chart, NoteEditorModel note) => RemoveNotes(chart, ImmutableArray.Create(note), ImmutableArray<WarningNoteEditorModel>.Empty);
 
+        public void RemoveNotes(ChartEditorModel chart, ImmutableArray<NoteEditorModel> notes)
+            => RemoveNotes(chart, notes, ImmutableArray<WarningNoteEditorModel>.Empty);
         public void RemoveNotes(ChartEditorModel chart, ImmutableArray<NoteEditorModel> notes, ImmutableArray<WarningNoteEditorModel> warningNotes)
         {
             if (notes.IsEmpty)
@@ -347,10 +351,10 @@ namespace Deenote.Editing
             // 另外需要迁移到新的Grids实现
             switch (property) {
                 case GridsManager.CurveApplyProperty.Size:
-                    EditNotesSize(chart, notes, v => MainSystem.GamePlayManager.Grids.GetCurveTransformedValue(v, GridsManager.CurveApplyProperty.Size) ?? v);
+                    EditNotesSize(chart, notes, v => _grids.Curve.GetTransformedValue(v, CurveApplyProperty.Size) ?? v);
                     break;
                 case GridsManager.CurveApplyProperty.Speed:
-                    EditNotesSpeed(chart, notes, v => MainSystem.GamePlayManager.Grids.GetCurveTransformedValue(v, GridsManager.CurveApplyProperty.Speed) ?? v);
+                    EditNotesSpeed(chart, notes, v => _grids.Curve.GetTransformedValue(v, CurveApplyProperty.Speed) ?? v);
                     break;
                 default:
                     ThrowHelper.ThrowInvalidOperationException("Unknown curve apply property");
@@ -360,9 +364,7 @@ namespace Deenote.Editing
 
         public void AddNotesSnappingToCurve(ChartEditorModel chart, NotePrototypeModel template, int count, ReadOnlySpan<GridsManager.CurveApplyProperty> applyProperties = default)
         {
-            var _game = MainSystem.GamePlayManager;
-
-            if (_game.Grids.CurveTimeInterval is not (var start, var end))
+            if (_grids.Curve.TimeInterval is not (var start, var end))
                 return;
 
             bool applySize = false, applySpeed = false;
@@ -376,13 +378,13 @@ namespace Deenote.Editing
             var notes = new NoteEditorModel[count];
             for (int i = 0; i < count; i++) {
                 var time = Mathf.Lerp(start, end, (float)(i + 1) / (count + 1));
-                var pos = _game.Grids.GetCurveTransformedPosition(time)!.Value; // Wont be null as CurveTimeInterval is not null
+                var pos = _grids.Curve.GetTransformedPosition(time)!.Value; // Wont be null as CurveTimeInterval is not null
                 var note = notes[i] = template.CreateAt(default);
                 note.PositionCoord = new(pos, time);
                 if (applySize)
-                    note.Size = _game.Grids.GetCurveTransformedValue(time, GridsManager.CurveApplyProperty.Size)!.Value;
+                    note.Size = _grids.Curve.GetTransformedValue(time, CurveApplyProperty.Size)!.Value;
                 if (applySpeed)
-                    note.Speed = _game.Grids.GetCurveTransformedValue(time, GridsManager.CurveApplyProperty.Speed)!.Value;
+                    note.Speed = _grids.Curve.GetTransformedValue(time, CurveApplyProperty.Speed)!.Value;
             }
             AddNotes(chart, ImmutableCollectionsMarshal.AsImmutableArray(notes));
         }

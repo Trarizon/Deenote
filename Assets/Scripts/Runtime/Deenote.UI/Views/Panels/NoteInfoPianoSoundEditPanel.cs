@@ -1,6 +1,7 @@
 #nullable enable
 
 using Deenote.Core.Editing;
+using Deenote.CoreB.Notification;
 using Deenote.Editing;
 using Deenote.Entities.Models;
 using Deenote.Library;

@@ -95,7 +95,7 @@ namespace Deenote.GamePlay.UI
 
         private void Start()
         {
-            _timeSlider.onValueChanged.AddListener(val => MainSystem.GamePlayManager.MusicPlayer.Time = val);
+            _timeSlider.onValueChanged.AddListener(val => _gamePlayManager.CurrentTime = val);
             _pauseButton.onClick.AddListener(() => App.GamePlayManager.TogglePlayingState());
 
             _gamePlayManager.TimeChanged += args => _timeSlider.SetValueWithoutNotify(args.NewTime);

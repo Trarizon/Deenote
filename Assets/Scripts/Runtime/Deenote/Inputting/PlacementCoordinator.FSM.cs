@@ -176,7 +176,7 @@ namespace Deenote.Inputting
 
         #endregion
 
-        // Transforms
+        #region Transforms
 
         private InputCoordData _coordData;
         private MouseInputData _mouseData;
@@ -312,6 +312,8 @@ namespace Deenote.Inputting
                     break;
             }
         }
+
+        #endregion
 
         private struct MouseInputData
         {
